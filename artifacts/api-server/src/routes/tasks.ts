@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, tasksTable, projectsTable, usersTable, activityEventsTable } from "@workspace/db";
+import { db, tasksTable, projectsTable, usersTable, activityEventsTable, labelClassesTable } from "@workspace/db";
 import { eq, and, inArray } from "drizzle-orm";
 
 const router = Router();
@@ -51,7 +51,20 @@ router.get("/tasks/:id", async (req, res) => {
   const [task] = await db.select().from(tasksTable).where(eq(tasksTable.id, id)).limit(1);
   if (!task) return res.status(404).json({ error: "Not found" });
   const enriched = await enrichTask(task);
-  return res.json(enriched);
+  const [project] = await db
+    .select({ guidelines: projectsTable.guidelines })
+    .from(projectsTable)
+    .where(eq(projectsTable.id, task.projectId))
+    .limit(1);
+  const labelClasses = await db
+    .select()
+    .from(labelClassesTable)
+    .where(eq(labelClassesTable.projectId, task.projectId));
+  return res.json({
+    ...enriched,
+    guidelines: project?.guidelines ?? null,
+    labelClasses: labelClasses.map((lc) => ({ ...lc, createdAt: lc.createdAt.toISOString() })),
+  });
 });
 
 // PUT /api/tasks/:id
