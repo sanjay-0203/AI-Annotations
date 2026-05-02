@@ -26,7 +26,7 @@ export default function LoginPage() {
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     try {
-      const result = await login.mutateAsync({ email, password });
+      const result = await login.mutateAsync({ data: { email, password } });
       localStorage.setItem("auth_token", result.token);
       await queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() });
       const role = result.user.role;
