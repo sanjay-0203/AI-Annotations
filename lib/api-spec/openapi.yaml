@@ -3,20 +3,38 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AnnotateIQ API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: users
+    description: User management
+  - name: clients
+    description: Client management
+  - name: projects
+    description: Project management
+  - name: tasks
+    description: Task management
+  - name: annotations
+    description: Annotation operations
+  - name: workforce
+    description: Workforce management
+  - name: exports
+    description: Export operations
+  - name: dashboard
+    description: Dashboard summary endpoints
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +42,739 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # AUTH
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "401":
+          description: Invalid credentials
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout current user
+      responses:
+        "200":
+          description: Logged out
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current authenticated user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  # USERS
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all users
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [admin, annotator, reviewer, client]
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserBody"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{id}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get a single user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    put:
+      operationId: updateUser
+      tags: [users]
+      summary: Update a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserBody"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    delete:
+      operationId: deleteUser
+      tags: [users]
+      summary: Delete a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: User deleted
+
+  # CLIENTS
+  /clients:
+    get:
+      operationId: listClients
+      tags: [clients]
+      summary: List all clients
+      responses:
+        "200":
+          description: List of clients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Client"
+    post:
+      operationId: createClient
+      tags: [clients]
+      summary: Create a new client
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateClientBody"
+      responses:
+        "201":
+          description: Client created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Client"
+
+  /clients/{id}:
+    get:
+      operationId: getClient
+      tags: [clients]
+      summary: Get a single client
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Client
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Client"
+    put:
+      operationId: updateClient
+      tags: [clients]
+      summary: Update a client
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateClientBody"
+      responses:
+        "200":
+          description: Updated client
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Client"
+    delete:
+      operationId: deleteClient
+      tags: [clients]
+      summary: Delete a client
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # PROJECTS
+  /projects:
+    get:
+      operationId: listProjects
+      tags: [projects]
+      summary: List all projects
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, in_progress, in_review, completed, on_hold]
+        - name: clientId
+          in: query
+          schema:
+            type: integer
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Project"
+    post:
+      operationId: createProject
+      tags: [projects]
+      summary: Create a new project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProjectBody"
+      responses:
+        "201":
+          description: Project created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  /projects/{id}:
+    get:
+      operationId: getProject
+      tags: [projects]
+      summary: Get a single project with label classes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Project with label classes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDetail"
+    put:
+      operationId: updateProject
+      tags: [projects]
+      summary: Update a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProjectBody"
+      responses:
+        "200":
+          description: Updated project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+    delete:
+      operationId: deleteProject
+      tags: [projects]
+      summary: Delete a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{id}/stats:
+    get:
+      operationId: getProjectStats
+      tags: [projects]
+      summary: Get task breakdown and completion stats for a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Project statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectStats"
+
+  # TASKS
+  /tasks:
+    get:
+      operationId: listTasks
+      tags: [tasks]
+      summary: List tasks with filters
+      parameters:
+        - name: projectId
+          in: query
+          schema:
+            type: integer
+        - name: assignedTo
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, assigned, in_progress, submitted, in_review, approved, rejected, flagged]
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Paginated task list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskListResponse"
+    post:
+      operationId: createTask
+      tags: [tasks]
+      summary: Create/import a task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTaskBody"
+      responses:
+        "201":
+          description: Task created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /tasks/{id}:
+    get:
+      operationId: getTask
+      tags: [tasks]
+      summary: Get a single task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDetail"
+    put:
+      operationId: updateTask
+      tags: [tasks]
+      summary: Update task (status, assignment, etc.)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTaskBody"
+      responses:
+        "200":
+          description: Updated task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /tasks/{id}/assign:
+    post:
+      operationId: assignTask
+      tags: [tasks]
+      summary: Assign a task to an annotator
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignTaskBody"
+      responses:
+        "200":
+          description: Task assigned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /tasks/{id}/submit:
+    post:
+      operationId: submitTask
+      tags: [tasks]
+      summary: Annotator submits a completed task for review
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Task submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /tasks/{id}/approve:
+    post:
+      operationId: approveTask
+      tags: [tasks]
+      summary: Reviewer approves a task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Task approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /tasks/{id}/reject:
+    post:
+      operationId: rejectTask
+      tags: [tasks]
+      summary: Reviewer rejects a task with feedback
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectTaskBody"
+      responses:
+        "200":
+          description: Task rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /tasks/{id}/flag:
+    post:
+      operationId: flagTask
+      tags: [tasks]
+      summary: Flag a task with a reason
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlagTaskBody"
+      responses:
+        "200":
+          description: Task flagged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  # ANNOTATIONS
+  /tasks/{id}/annotations:
+    get:
+      operationId: listAnnotations
+      tags: [annotations]
+      summary: Get annotations for a task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of annotations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Annotation"
+    post:
+      operationId: saveAnnotations
+      tags: [annotations]
+      summary: Save/upsert annotations for a task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveAnnotationsBody"
+      responses:
+        "200":
+          description: Annotations saved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Annotation"
+
+  # WORKFORCE
+  /workforce/annotators:
+    get:
+      operationId: listAnnotators
+      tags: [workforce]
+      summary: List annotators with performance stats
+      responses:
+        "200":
+          description: Annotators list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AnnotatorProfile"
+
+  /workforce/annotators/{id}/performance:
+    get:
+      operationId: getAnnotatorPerformance
+      tags: [workforce]
+      summary: Get detailed performance stats for an annotator
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Annotator performance data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnnotatorPerformance"
+
+  # EXPORTS
+  /exports:
+    get:
+      operationId: listExports
+      tags: [exports]
+      summary: List all exports
+      parameters:
+        - name: projectId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of exports
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Export"
+    post:
+      operationId: createExport
+      tags: [exports]
+      summary: Trigger a new export
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExportBody"
+      responses:
+        "201":
+          description: Export created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Export"
+
+  # DASHBOARD
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get high-level platform metrics for admin dashboard
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/activity:
+    get:
+      operationId: getActivityFeed
+      tags: [dashboard]
+      summary: Get recent activity across all projects
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Activity feed
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityEvent"
+
+  /dashboard/sla:
+    get:
+      operationId: getSlaStatus
+      tags: [dashboard]
+      summary: Get SLA health status for all active projects
+      responses:
+        "200":
+          description: SLA status per project
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SlaStatus"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +782,616 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    # AUTH
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      required: [email, password]
+
+    LoginResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        token:
+          type: string
+      required: [user, token]
+
+    # USER
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, annotator, reviewer, client]
+        tier:
+          type: string
+          enum: [junior, senior, lead]
+          nullable: true
+        accuracyScore:
+          type: number
+          nullable: true
+        tasksCompleted:
+          type: integer
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+      required: [id, name, email, role, isActive, tasksCompleted, createdAt]
+
+    CreateUserBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        role:
+          type: string
+          enum: [admin, annotator, reviewer, client]
+        tier:
+          type: string
+          enum: [junior, senior, lead]
+      required: [name, email, password, role]
+
+    UpdateUserBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, annotator, reviewer, client]
+        tier:
+          type: string
+          enum: [junior, senior, lead]
+        isActive:
+          type: boolean
+
+    # CLIENT
+    Client:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        company:
+          type: string
+        billingPlan:
+          type: string
+          enum: [starter, growth, scale, enterprise]
+        activeProjects:
+          type: integer
+        totalTasks:
+          type: integer
+        createdAt:
+          type: string
+      required: [id, name, email, company, billingPlan, activeProjects, totalTasks, createdAt]
+
+    CreateClientBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        company:
+          type: string
+        billingPlan:
+          type: string
+          enum: [starter, growth, scale, enterprise]
+      required: [name, email, company, billingPlan]
+
+    UpdateClientBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        company:
+          type: string
+        billingPlan:
+          type: string
+          enum: [starter, growth, scale, enterprise]
+
+    # PROJECTS
+    Project:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        clientId:
+          type: integer
+        clientName:
+          type: string
+        status:
+          type: string
+          enum: [pending, in_progress, in_review, completed, on_hold]
+        priority:
+          type: string
+          enum: [low, medium, high, critical]
+        deadline:
+          type: string
+          nullable: true
+        totalTasks:
+          type: integer
+        completedTasks:
+          type: integer
+        approvedTasks:
+          type: integer
+        progressPercent:
+          type: number
+        slaStatus:
+          type: string
+          enum: [on_track, at_risk, overdue]
+        createdAt:
+          type: string
+      required: [id, name, clientId, clientName, status, priority, totalTasks, completedTasks, approvedTasks, progressPercent, slaStatus, createdAt]
+
+    ProjectDetail:
+      allOf:
+        - $ref: "#/components/schemas/Project"
+        - type: object
+          properties:
+            guidelines:
+              type: string
+              nullable: true
+            labelClasses:
+              type: array
+              items:
+                $ref: "#/components/schemas/LabelClass"
+
+    LabelClass:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        color:
+          type: string
+        parentId:
+          type: integer
+          nullable: true
+        projectId:
+          type: integer
+      required: [id, name, color, projectId]
+
+    CreateProjectBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        clientId:
+          type: integer
+        priority:
+          type: string
+          enum: [low, medium, high, critical]
+        deadline:
+          type: string
+        guidelines:
+          type: string
+        labelClasses:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              color:
+                type: string
+              parentId:
+                type: integer
+                nullable: true
+            required: [name, color]
+      required: [name, clientId, priority]
+
+    UpdateProjectBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [pending, in_progress, in_review, completed, on_hold]
+        priority:
+          type: string
+          enum: [low, medium, high, critical]
+        deadline:
+          type: string
+        guidelines:
+          type: string
+
+    ProjectStats:
+      type: object
+      properties:
+        projectId:
+          type: integer
+        totalTasks:
+          type: integer
+        pending:
+          type: integer
+        assigned:
+          type: integer
+        inProgress:
+          type: integer
+        submitted:
+          type: integer
+        inReview:
+          type: integer
+        approved:
+          type: integer
+        rejected:
+          type: integer
+        flagged:
+          type: integer
+        progressPercent:
+          type: number
+        approvalRate:
+          type: number
+        activeAnnotators:
+          type: integer
+        estimatedCompletionDate:
+          type: string
+          nullable: true
+      required: [projectId, totalTasks, pending, assigned, inProgress, submitted, inReview, approved, rejected, flagged, progressPercent, approvalRate, activeAnnotators]
+
+    # TASKS
+    Task:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        projectName:
+          type: string
+        imageUrl:
+          type: string
+        status:
+          type: string
+          enum: [pending, assigned, in_progress, submitted, in_review, approved, rejected, flagged]
+        assignedTo:
+          type: integer
+          nullable: true
+        assignedToName:
+          type: string
+          nullable: true
+        flagReason:
+          type: string
+          nullable: true
+        rejectionNote:
+          type: string
+          nullable: true
+        comment:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required: [id, projectId, projectName, imageUrl, status, createdAt, updatedAt]
+
+    TaskDetail:
+      allOf:
+        - $ref: "#/components/schemas/Task"
+        - type: object
+          properties:
+            annotations:
+              type: array
+              items:
+                $ref: "#/components/schemas/Annotation"
+            labelClasses:
+              type: array
+              items:
+                $ref: "#/components/schemas/LabelClass"
+
+    TaskListResponse:
+      type: object
+      properties:
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Task"
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+      required: [tasks, total, limit, offset]
+
+    CreateTaskBody:
+      type: object
+      properties:
+        projectId:
+          type: integer
+        imageUrl:
+          type: string
+      required: [projectId, imageUrl]
+
+    UpdateTaskBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, assigned, in_progress, submitted, in_review, approved, rejected, flagged]
+        assignedTo:
+          type: integer
+          nullable: true
+        comment:
+          type: string
+
+    AssignTaskBody:
+      type: object
+      properties:
+        annotatorId:
+          type: integer
+      required: [annotatorId]
+
+    RejectTaskBody:
+      type: object
+      properties:
+        note:
+          type: string
+      required: [note]
+
+    FlagTaskBody:
+      type: object
+      properties:
+        reason:
+          type: string
+          enum: [blurry, ambiguous, inappropriate, duplicate, out_of_scope, other]
+        comment:
+          type: string
+      required: [reason]
+
+    # ANNOTATIONS
+    Annotation:
+      type: object
+      properties:
+        id:
+          type: integer
+        taskId:
+          type: integer
+        labelClassId:
+          type: integer
+          nullable: true
+        labelClassName:
+          type: string
+          nullable: true
+        labelClassColor:
+          type: string
+          nullable: true
+        type:
+          type: string
+          enum: [bounding_box, polygon, polyline, point, ellipse]
+        coordinates:
+          type: object
+          description: JSON coordinates depending on type (x, y, width, height for bounding_box; points array for polygon/polyline/point)
+        annotatorId:
+          type: integer
+          nullable: true
+        createdAt:
+          type: string
+      required: [id, taskId, type, coordinates, createdAt]
+
+    SaveAnnotationsBody:
+      type: object
+      properties:
+        annotations:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+                nullable: true
+              labelClassId:
+                type: integer
+                nullable: true
+              type:
+                type: string
+                enum: [bounding_box, polygon, polyline, point, ellipse]
+              coordinates:
+                type: object
+            required: [type, coordinates]
+      required: [annotations]
+
+    # WORKFORCE
+    AnnotatorProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        tier:
+          type: string
+          enum: [junior, senior, lead]
+        accuracyScore:
+          type: number
+        tasksCompleted:
+          type: integer
+        tasksInProgress:
+          type: integer
+        rejectionRate:
+          type: number
+        avgTimePerTask:
+          type: number
+          description: Average minutes per task
+        isActive:
+          type: boolean
+        streakDays:
+          type: integer
+      required: [id, name, email, tier, accuracyScore, tasksCompleted, tasksInProgress, rejectionRate, avgTimePerTask, isActive, streakDays]
+
+    AnnotatorPerformance:
+      type: object
+      properties:
+        annotatorId:
+          type: integer
+        name:
+          type: string
+        tasksPerDay:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+              count:
+                type: integer
+            required: [date, count]
+        accuracyTrend:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+              score:
+                type: number
+            required: [date, score]
+        totalEarnings:
+          type: number
+      required: [annotatorId, name, tasksPerDay, accuracyTrend, totalEarnings]
+
+    # EXPORTS
+    Export:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        projectName:
+          type: string
+        format:
+          type: string
+          enum: [coco_json, yolo_txt, pascal_voc, csv]
+        status:
+          type: string
+          enum: [pending, processing, ready, failed]
+        taskCount:
+          type: integer
+        fileSizeBytes:
+          type: integer
+          nullable: true
+        downloadUrl:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        createdByName:
+          type: string
+      required: [id, projectId, projectName, format, status, taskCount, createdAt, createdByName]
+
+    CreateExportBody:
+      type: object
+      properties:
+        projectId:
+          type: integer
+        format:
+          type: string
+          enum: [coco_json, yolo_txt, pascal_voc, csv]
+      required: [projectId, format]
+
+    # DASHBOARD
+    DashboardSummary:
+      type: object
+      properties:
+        totalProjects:
+          type: integer
+        activeProjects:
+          type: integer
+        totalTasks:
+          type: integer
+        tasksToday:
+          type: integer
+        tasksInReview:
+          type: integer
+        approvalRate:
+          type: number
+        activeAnnotators:
+          type: integer
+        overdueProjects:
+          type: integer
+        totalClients:
+          type: integer
+        exportsThisMonth:
+          type: integer
+      required: [totalProjects, activeProjects, totalTasks, tasksToday, tasksInReview, approvalRate, activeAnnotators, overdueProjects, totalClients, exportsThisMonth]
+
+    ActivityEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [task_submitted, task_approved, task_rejected, task_assigned, project_created, export_ready, client_added, annotator_joined]
+        message:
+          type: string
+        projectName:
+          type: string
+          nullable: true
+        userName:
+          type: string
+          nullable: true
+        timestamp:
+          type: string
+      required: [id, type, message, timestamp]
+
+    SlaStatus:
+      type: object
+      properties:
+        projectId:
+          type: integer
+        projectName:
+          type: string
+        clientName:
+          type: string
+        deadline:
+          type: string
+          nullable: true
+        progressPercent:
+          type: number
+        status:
+          type: string
+          enum: [on_track, at_risk, overdue]
+        daysRemaining:
+          type: integer
+          nullable: true
+      required: [projectId, projectName, clientName, progressPercent, status]
