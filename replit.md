@@ -9,14 +9,14 @@ Built as a pnpm monorepo with React+Vite frontend, Express API server, and Postg
 
 **AnnotateIQ** — Three user portals:
 - **Admin**: Dashboard, Projects, Tasks, Clients, Workforce, Exports
-- **Annotator**: Task queue + bounding-box annotation workspace
-- **Client**: Project portal with real-time progress tracking
+- **Annotator**: Task queue + full annotation workspace (bbox, polygon, polyline, keypoint, segmentation, AI auto-segment)
+- **Client**: Project portal with real-time progress tracking and export downloads
 
 ## Architecture
 
 ```
 artifacts/
-  annotateiq/        React+Vite frontend (port 22363, previewPath /)
+  annotateiq/        React+Vite frontend (port via $PORT, previewPath /)
   api-server/        Express API server (port 8080, previewPath /api)
 lib/
   api-spec/          OpenAPI spec + Orval codegen (generates api-client-react + api-zod)
@@ -36,6 +36,19 @@ lib/
 - **Validation**: Zod + drizzle-zod
 - **API codegen**: Orval from OpenAPI spec
 - **Build**: esbuild
+
+## UI Theme
+
+- **Font**: Poppins (via Google Fonts)
+- **Color palette** — deep purple/violet:
+  - Page bg: `#09071A`
+  - Card bg: `#120E22`
+  - Elevated / inputs: `#1C1730`
+  - Primary violet: `#7C3AED` (hover `#6D28D9`)
+  - Light violet / text: `#A78BFA`
+  - Borders: `rgba(124,58,237,0.10–0.20)`
+- **Rounded corners**: `rounded-2xl` for cards, `rounded-xl` for buttons/badges
+- **Button text**: white (violet background is dark)
 
 ## Database Schema (lib/db/src/schema/)
 
@@ -60,6 +73,19 @@ Password hashed with SHA-256 + salt `annotateiq_salt`.
 Token format: `base64(userId:email:timestamp)`.
 Frontend: `setAuthTokenGetter(() => localStorage.getItem("auth_token"))` in main.tsx.
 Backend: `Authorization: Bearer <token>` header parsed in auth middleware.
+
+## Critical API Pattern
+
+All Orval-generated **mutation hooks** wrap the request body in `{ data: <body> }`:
+```ts
+createProject.mutateAsync({ data: { name, clientId, ... } })
+assignTask.mutateAsync({ id, data: { annotatorId } })
+```
+Hooks that take only an `id` (no body) do NOT use `data`:
+```ts
+approveTask.mutateAsync({ id })
+submitTask.mutateAsync({ id })
+```
 
 ## Demo Accounts (all use password: "password")
 
