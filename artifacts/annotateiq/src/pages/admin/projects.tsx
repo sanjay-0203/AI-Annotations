@@ -46,7 +46,7 @@ export default function ProjectsPage() {
   const qc = useQueryClient();
   const { toast } = useToast();
 
-  const projects = useListProjects({ search, status: statusFilter !== "all" ? (statusFilter as any) : undefined }, { query: { queryKey: getListProjectsQueryKey({ search, status: statusFilter !== "all" ? statusFilter : undefined }) } });
+  const projects = useListProjects({ search, status: statusFilter !== "all" ? (statusFilter as any) : undefined }, { query: { queryKey: getListProjectsQueryKey({ search, status: statusFilter !== "all" ? (statusFilter as any) : undefined }) } });
   const clients = useListClients({ query: { queryKey: getListClientsQueryKey() } });
   const createProject = useCreateProject();
 

@@ -1,18 +1,14 @@
+import { useState, useEffect, useCallback } from "react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { useAuth, logout } from "@/hooks/use-auth";
 import {
-  LayoutDashboard,
-  FolderOpen,
-  Users,
-  Building2,
-  Download,
-  ListTodo,
-  LogOut,
-  Target,
-  ChevronRight,
+  LayoutDashboard, FolderOpen, Users, Building2, Download,
+  ListTodo, LogOut, Target, ChevronRight, Shield, Webhook,
+  Settings, Search,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CommandPalette } from "@/components/command-palette";
 
 const adminNav = [
   { href: "/", icon: LayoutDashboard, label: "Dashboard" },
@@ -21,6 +17,12 @@ const adminNav = [
   { href: "/clients", icon: Building2, label: "Clients" },
   { href: "/workforce", icon: Users, label: "Workforce" },
   { href: "/exports", icon: Download, label: "Exports" },
+];
+
+const adminSecondaryNav = [
+  { href: "/audit", icon: Shield, label: "Audit Log" },
+  { href: "/webhooks", icon: Webhook, label: "Webhooks" },
+  { href: "/settings", icon: Settings, label: "Settings" },
 ];
 
 const annotatorNav = [
@@ -40,6 +42,7 @@ interface AppLayoutProps {
 export function AppLayout({ children, title, breadcrumb }: AppLayoutProps) {
   const { user } = useAuth();
   const [location] = useLocation();
+  const [cmdOpen, setCmdOpen] = useState(false);
 
   const nav = user?.role === "admin" ? adminNav
     : (user?.role === "annotator" || user?.role === "reviewer") ? annotatorNav
@@ -50,8 +53,25 @@ export function AppLayout({ children, title, breadcrumb }: AppLayoutProps) {
     : user?.role === "reviewer" ? "bg-amber-500/20 text-amber-300"
     : "bg-indigo-500/20 text-indigo-300";
 
+  const handleKey = useCallback((e: KeyboardEvent) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+      e.preventDefault();
+      setCmdOpen((o) => !o);
+    }
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [handleKey]);
+
+  const isActive = (href: string) =>
+    location === href || (href !== "/" && href !== "/annotator" && href !== "/client" && location.startsWith(href));
+
   return (
     <div className="flex h-screen bg-[#09071A] overflow-hidden">
+      <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
+
       {/* Sidebar */}
       <aside className="w-[220px] flex-shrink-0 bg-[#0D0A1E] border-r border-[#7C3AED]/10 flex flex-col">
         {/* Logo */}
@@ -64,26 +84,53 @@ export function AppLayout({ children, title, breadcrumb }: AppLayoutProps) {
           </div>
         </div>
 
+        {/* Search / Cmd+K */}
+        {user?.role === "admin" && (
+          <div className="px-3 pt-3">
+            <button
+              onClick={() => setCmdOpen(true)}
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-[#1C1730] border border-[#7C3AED]/10 text-xs text-slate-500 hover:border-[#7C3AED]/25 hover:text-slate-400 transition-all"
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span className="flex-1 text-left">Search…</span>
+              <kbd className="text-[10px] bg-[#09071A] px-1 rounded border border-[#7C3AED]/10">⌘K</kbd>
+            </button>
+          </div>
+        )}
+
         {/* Nav */}
-        <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-          {nav.map((item) => {
-            const isActive = location === item.href || (item.href !== "/" && item.href !== "/annotator" && item.href !== "/client" && location.startsWith(item.href));
-            return (
-              <Link key={item.href} href={item.href}>
-                <div
-                  className={cn(
+        <nav className="flex-1 px-3 py-3 space-y-0.5 overflow-y-auto">
+          {nav.map((item) => (
+            <Link key={item.href} href={item.href}>
+              <div className={cn(
+                "flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer",
+                isActive(item.href) ? "bg-[#7C3AED]/20 text-[#A78BFA]" : "text-slate-400 hover:text-slate-200 hover:bg-[#7C3AED]/10"
+              )}>
+                <item.icon className="w-4 h-4 flex-shrink-0" />
+                {item.label}
+              </div>
+            </Link>
+          ))}
+
+          {/* Admin secondary nav */}
+          {user?.role === "admin" && (
+            <>
+              <div className="pt-3 pb-1 px-3">
+                <p className="text-[10px] font-semibold text-slate-600 uppercase tracking-wider">System</p>
+              </div>
+              {adminSecondaryNav.map((item) => (
+                <Link key={item.href} href={item.href}>
+                  <div className={cn(
                     "flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer",
-                    isActive
-                      ? "bg-[#7C3AED]/20 text-[#A78BFA]"
-                      : "text-slate-400 hover:text-slate-200 hover:bg-[#7C3AED]/10"
-                  )}
-                >
-                  <item.icon className="w-4 h-4 flex-shrink-0" />
-                  {item.label}
-                </div>
-              </Link>
-            );
-          })}
+                    isActive(item.href) ? "bg-[#7C3AED]/20 text-[#A78BFA]" : "text-slate-400 hover:text-slate-200 hover:bg-[#7C3AED]/10"
+                  )}>
+                    <item.icon className="w-4 h-4 flex-shrink-0" />
+                    {item.label}
+                  </div>
+                </Link>
+              ))}
+            </>
+          )}
         </nav>
 
         {/* User */}
@@ -99,12 +146,8 @@ export function AppLayout({ children, title, breadcrumb }: AppLayoutProps) {
               </span>
             </div>
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={logout}
-            className="w-full justify-start text-slate-500 hover:text-slate-300 hover:bg-[#7C3AED]/10 text-xs px-2"
-          >
+          <Button variant="ghost" size="sm" onClick={logout}
+            className="w-full justify-start text-slate-500 hover:text-slate-300 hover:bg-[#7C3AED]/10 text-xs px-2">
             <LogOut className="w-3.5 h-3.5 mr-2" />
             Sign out
           </Button>
@@ -113,7 +156,6 @@ export function AppLayout({ children, title, breadcrumb }: AppLayoutProps) {
 
       {/* Main content */}
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Top bar */}
         {(title || breadcrumb) && (
           <header className="px-6 py-4 border-b border-[#7C3AED]/10 bg-[#09071A] flex-shrink-0">
             {breadcrumb && (
@@ -135,8 +177,6 @@ export function AppLayout({ children, title, breadcrumb }: AppLayoutProps) {
             {title && <h1 className="text-lg font-semibold text-white">{title}</h1>}
           </header>
         )}
-
-        {/* Page content */}
         <div className="flex-1 overflow-y-auto">
           {children}
         </div>

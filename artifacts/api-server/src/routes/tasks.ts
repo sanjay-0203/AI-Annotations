@@ -1,6 +1,7 @@
 import { Router } from "express";
-import { db, tasksTable, projectsTable, usersTable, activityEventsTable, labelClassesTable } from "@workspace/db";
+import { db, tasksTable, projectsTable, usersTable, activityEventsTable, labelClassesTable, auditLogsTable } from "@workspace/db";
 import { eq, and, inArray } from "drizzle-orm";
+import { fireWebhook } from "../lib/webhooks";
 
 const router = Router();
 
@@ -126,6 +127,8 @@ router.post("/tasks/:id/submit", async (req, res) => {
     projectId: task.projectId,
     projectName: project?.name,
   });
+  await db.insert(auditLogsTable).values({ action: "task_submitted", entityType: "task", entityId: id, details: { projectId: task.projectId } });
+  fireWebhook("task.submitted", { taskId: id, projectId: task.projectId, projectName: project?.name }).catch(() => {});
   const enriched = await enrichTask(task);
   return res.json(enriched);
 });
@@ -145,6 +148,8 @@ router.post("/tasks/:id/approve", async (req, res) => {
     projectId: task.projectId,
     projectName: project?.name,
   });
+  await db.insert(auditLogsTable).values({ action: "task_approved", entityType: "task", entityId: id, details: { projectId: task.projectId } });
+  fireWebhook("task.approved", { taskId: id, projectId: task.projectId, projectName: project?.name }).catch(() => {});
   const enriched = await enrichTask(task);
   return res.json(enriched);
 });
@@ -165,6 +170,8 @@ router.post("/tasks/:id/reject", async (req, res) => {
     projectId: task.projectId,
     projectName: project?.name,
   });
+  await db.insert(auditLogsTable).values({ action: "task_rejected", entityType: "task", entityId: id, details: { note, projectId: task.projectId } });
+  fireWebhook("task.rejected", { taskId: id, projectId: task.projectId, projectName: project?.name, note }).catch(() => {});
   const enriched = await enrichTask(task);
   return res.json(enriched);
 });

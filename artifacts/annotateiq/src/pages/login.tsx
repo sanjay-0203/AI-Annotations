@@ -28,6 +28,7 @@ export default function LoginPage() {
     try {
       const result = await login.mutateAsync({ data: { email, password } });
       localStorage.setItem("auth_token", result.token);
+      localStorage.setItem("auth_user", JSON.stringify(result.user));
       await queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() });
       const role = result.user.role;
       if (role === "admin") setLocation("/");

@@ -43,7 +43,7 @@ export default function AnnotatorDashboard() {
             { label: "Accuracy Score", value: user?.accuracyScore ? `${user.accuracyScore.toFixed(1)}%` : "—", icon: Target, color: "text-emerald-400", bg: "bg-emerald-500/10" },
             { label: "Tasks Completed", value: (user?.tasksCompleted ?? 0).toLocaleString(), icon: TrendingUp, color: "text-[#A78BFA]", bg: "bg-[#7C3AED]/10" },
             { label: "In Queue", value: queuedTasks.length, icon: Clock, color: "text-amber-400", bg: "bg-amber-500/10" },
-            { label: "Day Streak", value: `${user?.streakDays ?? 0}d`, icon: Flame, color: "text-orange-400", bg: "bg-orange-500/10" },
+            { label: "Day Streak", value: `${(user as any)?.streakDays ?? 0}d`, icon: Flame, color: "text-orange-400", bg: "bg-orange-500/10" },
           ].map((s) => (
             <div key={s.label} className="bg-[#120E22] border border-[#7C3AED]/10 rounded-2xl p-4">
               <div className="flex items-center justify-between mb-3">

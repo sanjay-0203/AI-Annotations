@@ -10,6 +10,11 @@ import workforceRouter from "./workforce";
 import exportsRouter from "./exports";
 import dashboardRouter from "./dashboard";
 import storageRouter from "./storage";
+import commentsRouter from "./comments";
+import auditRouter from "./audit";
+import webhooksRouter from "./webhooks";
+import settingsRouter from "./settings";
+import preAnnotationRouter from "./pre-annotation";
 
 const router: IRouter = Router();
 
@@ -24,5 +29,10 @@ router.use(workforceRouter);
 router.use(exportsRouter);
 router.use(dashboardRouter);
 router.use(storageRouter);
+router.use(commentsRouter);
+router.use(auditRouter);
+router.use(webhooksRouter);
+router.use(settingsRouter);
+router.use(preAnnotationRouter);
 
 export default router;

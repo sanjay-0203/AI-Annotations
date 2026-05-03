@@ -4,15 +4,17 @@ import {
   useSaveAnnotations,
   useUpdateTask, useSubmitTask, useFlagTask,
 } from "@workspace/api-client-react";
-import { Loader2 } from "lucide-react";
+import { Loader2, MessageSquare, Send, AlertTriangle, Brain } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 type Tool = "bbox" | "polygon" | "polyline" | "keypoint" | "segmentation" | "ai" | "pan";
-type RightTab = "objects" | "classes" | "guide";
+type RightTab = "objects" | "classes" | "guide" | "chat";
 
 interface Pt { x: number; y: number; }
 
@@ -63,6 +65,7 @@ export default function AnnotationWorkspace() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
+  const { user: currentUser } = useAuth();
   const task = useGetTask(taskId, { query: { queryKey: getGetTaskQueryKey(taskId) } });
   const updateTask = useUpdateTask();
   const saveAnnotations = useSaveAnnotations();
@@ -89,8 +92,18 @@ export default function AnnotationWorkspace() {
   const [segDrawing, setSegDrawing] = useState(false);
   const [segPts, setSegPts] = useState<Pt[]>([]);
 
-  // ai state
+  // ai / pre-annotation state
   const [aiRunning, setAiRunning] = useState(false);
+  const [preAnnoRunning, setPreAnnoRunning] = useState(false);
+
+  // auto-QA
+  const [qaWarnings, setQaWarnings] = useState<string[]>([]);
+  const [showQaModal, setShowQaModal] = useState(false);
+
+  // dispute chat
+  const [chatInput, setChatInput] = useState("");
+  const [sendingChat, setSendingChat] = useState(false);
+  const qc = useQueryClient();
 
   const [zoom, setZoom] = useState(1);
   const [imgSize, setImgSize] = useState({ w: 0, h: 0 });
@@ -103,11 +116,27 @@ export default function AnnotationWorkspace() {
   const t = task.data;
   const labelClasses: { id: number; name: string; color: string }[] = (t as any)?.labelClasses ?? [];
   const guidelines: string | null = (t as any)?.guidelines ?? null;
+  const isRejected = t?.status === "rejected";
+
+  // ── Dispute comments ─────────────────────────────────────────────────────────
+  const comments = useQuery({
+    queryKey: ["comments", taskId],
+    queryFn: async () => {
+      const res = await fetch(`/api/tasks/${taskId}/comments`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem("auth_token")}` },
+      });
+      return res.json() as Promise<Array<{ id: number; userName: string; userRole: string; message: string; createdAt: string }>>;
+    },
+    enabled: isRejected,
+    refetchInterval: 5000,
+  });
 
   useEffect(() => {
     if (t && (t.status === "assigned" || t.status === "rejected")) {
       updateTask.mutateAsync({ id: taskId, data: { status: "in_progress" } }).catch(() => {});
     }
+    // Auto-open chat for rejected tasks
+    if (t?.status === "rejected") setRightTab("chat");
   }, [t?.status]);
 
   useEffect(() => {
@@ -116,9 +145,12 @@ export default function AnnotationWorkspace() {
     }
   }, [labelClasses.length]);
 
-  // ESC to cancel in-progress polygon / polyline
+  // ── Keyboard shortcuts ───────────────────────────────────────────────────────
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      // ignore when typing in inputs
+      if ((e.target as HTMLElement).tagName === "INPUT" || (e.target as HTMLElement).tagName === "TEXTAREA") return;
+
       if (e.key === "Escape") {
         setPolyPts([]);
         setPolyCursor(null);
@@ -131,10 +163,25 @@ export default function AnnotationWorkspace() {
         setAnnos((prev) => prev.slice(0, -1));
         setSeq((s) => Math.max(1, s - 1));
       }
+      // Tool shortcuts
+      if (!e.metaKey && !e.ctrlKey) {
+        if (e.key === "b" || e.key === "B") setActiveTool("bbox");
+        if (e.key === "p" || e.key === "P") { setActiveTool("polygon"); setPolyPts([]); setPolyCursor(null); }
+        if (e.key === "l" || e.key === "L") { setActiveTool("polyline"); setPolyPts([]); setPolyCursor(null); }
+        if (e.key === "k" || e.key === "K") setActiveTool("keypoint");
+        if (e.key === "s" || e.key === "S") setActiveTool("segmentation");
+        if (e.key === " ") { e.preventDefault(); setActiveTool((prev) => prev === "pan" ? "bbox" : "pan"); }
+      }
+      // Number keys 1-9 for label selection
+      const num = parseInt(e.key);
+      if (!isNaN(num) && num >= 1 && num <= 9) {
+        const lc = labelClasses[num - 1];
+        if (lc) setSelectedLabel(lc.name);
+      }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [labelClasses]);
 
   function getPos(e: React.MouseEvent): Pt {
     const rect = canvasRef.current?.getBoundingClientRect();
@@ -154,7 +201,20 @@ export default function AnnotationWorkspace() {
 
   function commitAnno(a: Omit<Anno, "id" | "seq">) {
     const newAnno = { ...a, id: genId(), seq };
-    setAnnos((prev) => [...prev, newAnno]);
+    setAnnos((prev) => {
+      // ── Label propagation: if last 3 bboxes are same label, suggest it ──
+      const recent = [...prev].reverse().slice(0, 3).filter((x) => x.type === "bbox");
+      if (recent.length === 3 && recent.every((x) => x.label === recent[0].label) && a.type === "bbox") {
+        const suggestedLabel = recent[0].label;
+        if (suggestedLabel !== a.label) {
+          // silently switch to propagated label
+          const propagated = { ...newAnno, label: suggestedLabel, color: labelClasses.find((l) => l.name === suggestedLabel)?.color ?? a.color };
+          setSelectedLabel(suggestedLabel);
+          return [...prev, propagated];
+        }
+      }
+      return [...prev, newAnno];
+    });
     setSeq((s) => s + 1);
     setSelectedId(newAnno.id);
   }
@@ -288,7 +348,7 @@ export default function AnnotationWorkspace() {
   function toApiAnnos() {
     return annos.map((a) => ({
       labelClass: a.label,
-      type: a.type === "bbox" ? "bounding_box" as const : a.type === "polygon" ? "polygon" as const : a.type === "keypoint" ? "keypoint" as const : "segmentation" as const,
+      type: (a.type === "bbox" ? "bounding_box" : a.type === "polygon" ? "polygon" : a.type === "keypoint" ? "keypoint" : "segmentation") as any,
       coordinates: a.type === "bbox"
         ? { x: a.x, y: a.y, w: a.w, h: a.h }
         : a.type === "keypoint"
@@ -298,9 +358,30 @@ export default function AnnotationWorkspace() {
     }));
   }
 
+  // ── Auto-QA ──────────────────────────────────────────────────────────────────
+  function runQaCheck(): string[] {
+    const warnings: string[] = [];
+    if (annos.length === 0) { warnings.push("No annotations — add at least one annotation before submitting."); return warnings; }
+    const tinyBoxes = annos.filter((a) => a.type === "bbox" && ((a.w ?? 0) < 2 || (a.h ?? 0) < 2));
+    if (tinyBoxes.length > 0) warnings.push(`${tinyBoxes.length} bounding box${tinyBoxes.length > 1 ? "es are" : " is"} very small (< 2% of image). Consider resizing or deleting.`);
+    const noLabel = annos.filter((a) => !a.label || a.label === "");
+    if (noLabel.length > 0) warnings.push(`${noLabel.length} annotation${noLabel.length > 1 ? "s have" : " has"} no label assigned.`);
+    return warnings;
+  }
+
   async function handleSubmit() {
-    if (annos.length === 0) { toast({ title: "Add at least one annotation", variant: "destructive" }); return; }
+    const warnings = runQaCheck();
+    if (warnings.length > 0) {
+      setQaWarnings(warnings);
+      setShowQaModal(true);
+      return;
+    }
+    await doSubmit();
+  }
+
+  async function doSubmit() {
     setSubmitting(true);
+    setShowQaModal(false);
     try {
       await saveAnnotations.mutateAsync({ id: taskId, data: { annotations: toApiAnnos() } });
       await submitTask.mutateAsync({ id: taskId });
@@ -311,9 +392,54 @@ export default function AnnotationWorkspace() {
     } finally { setSubmitting(false); }
   }
 
+  // ── Pre-Annotation ───────────────────────────────────────────────────────────
+  async function runPreAnnotation() {
+    setPreAnnoRunning(true);
+    try {
+      const res = await fetch(`/api/tasks/${taskId}/pre-annotate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("auth_token")}` },
+        body: JSON.stringify({ model: "yolov8" }),
+      });
+      const data = await res.json();
+      if (data.predictions && data.predictions.length > 0) {
+        const newAnnos: Anno[] = data.predictions.map((p: any, i: number) => {
+          const lc = labelClasses[i % Math.max(1, labelClasses.length)];
+          return { id: genId(), seq: seq + i, type: "bbox" as const, label: lc?.name ?? "object", color: lc?.color ?? "#8B5CF6", x: p.x, y: p.y, w: p.w, h: p.h };
+        });
+        setAnnos((prev) => [...prev, ...newAnnos]);
+        setSeq((s) => s + newAnnos.length);
+        toast({ title: `Pre-annotation: ${newAnnos.length} draft annotations added` });
+      } else {
+        toast({ title: "AI inference ready — connect GPU to enable pre-annotation", description: data.message });
+      }
+    } catch {
+      toast({ title: "Pre-annotation failed", variant: "destructive" });
+    } finally {
+      setPreAnnoRunning(false);
+    }
+  }
+
+  // ── Send dispute comment ──────────────────────────────────────────────────────
+  async function sendComment() {
+    if (!chatInput.trim() || !currentUser) return;
+    setSendingChat(true);
+    try {
+      await fetch(`/api/tasks/${taskId}/comments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("auth_token")}` },
+        body: JSON.stringify({ userId: currentUser.id, message: chatInput.trim() }),
+      });
+      setChatInput("");
+      qc.invalidateQueries({ queryKey: ["comments", taskId] });
+    } finally {
+      setSendingChat(false);
+    }
+  }
+
   async function handleFlag() {
     if (!flagReason.trim()) return;
-    await flagTask.mutateAsync({ id: taskId, data: { reason: flagReason } });
+    await flagTask.mutateAsync({ id: taskId, data: { reason: flagReason as any } });
     toast({ title: "Task flagged" });
     setShowFlag(false);
     setLocation("/annotator");
@@ -414,6 +540,14 @@ export default function AnnotationWorkspace() {
             onClick={() => { setActiveTool("ai"); runAI(); }}
           >
             <circle cx="8" cy="8" r="6"/><path d="M5 8l2 2 4-4" strokeLinecap="round" strokeLinejoin="round"/>
+          </ToolBtn>
+          <ToolBtn
+            label={preAnnoRunning ? "Requesting AI…" : "Pre-Annotate (GPU)"}
+            hotkey="R"
+            active={preAnnoRunning}
+            onClick={runPreAnnotation}
+          >
+            <path d="M3 8a5 5 0 0 1 10 0" strokeLinecap="round"/><path d="M1 10l2-2 2 2" strokeLinecap="round" strokeLinejoin="round"/><rect x="5" y="10" width="6" height="4" rx="1"/>
           </ToolBtn>
           <div className="w-6 h-px bg-[#7C3AED]/15 my-1.5" />
           <ToolBtn label="Pan" hotkey="Space" active={activeTool === "pan"} onClick={() => setActiveTool(activeTool === "pan" ? "bbox" : "pan")}>
@@ -597,6 +731,22 @@ export default function AnnotationWorkspace() {
             </div>
           )}
 
+          {/* Pre-annotation running banner */}
+          {preAnnoRunning && (
+            <div className="absolute bottom-14 left-1/2 -translate-x-1/2 bg-[rgba(13,10,30,0.97)] border border-[rgba(167,139,250,0.5)] rounded-full px-5 py-2 flex items-center gap-2.5 text-[11px] text-[#a78bfa] z-30 whitespace-nowrap shadow-[0_0_24px_rgba(124,58,237,0.3)]">
+              <Brain className="w-3.5 h-3.5 animate-pulse" />
+              Requesting AI pre-annotation… (connect GPU endpoint in Settings)
+            </div>
+          )}
+
+          {/* Rejected task banner */}
+          {isRejected && (
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-[rgba(245,96,96,0.12)] border border-[rgba(245,96,96,0.35)] rounded-xl px-4 py-2 flex items-center gap-2 text-[11px] text-[#f56060] z-30 whitespace-nowrap">
+              <AlertTriangle className="w-3.5 h-3.5" />
+              Task rejected — see Chat tab for reviewer feedback. Fix and resubmit.
+            </div>
+          )}
+
           {/* canvas controls bottom */}
           <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-[rgba(13,10,30,0.9)] backdrop-blur border border-[#7C3AED]/20 rounded-full px-3.5 py-1.5 z-20">
             <button onClick={() => setZoom((z) => Math.max(0.25, z - 0.25))} className="w-6 h-6 flex items-center justify-center text-[#6b7490] hover:bg-[#7C3AED]/15 hover:text-[#e2e6f0] rounded transition-colors text-sm">−</button>
@@ -611,12 +761,13 @@ export default function AnnotationWorkspace() {
 
         {/* ── RIGHT PANEL ── */}
         <div className="w-[260px] bg-[#0D0A1E] border-l border-[#7C3AED]/15 flex flex-col flex-shrink-0 overflow-hidden">
-          <div className="flex border-b border-[#7C3AED]/15 flex-shrink-0">
-            {(["objects", "classes", "guide"] as RightTab[]).map((tab) => (
+          <div className="flex border-b border-[#7C3AED]/15 flex-shrink-0 overflow-x-auto">
+            {(["objects", "classes", "guide", ...(isRejected ? ["chat"] : [])] as RightTab[]).map((tab) => (
               <button key={tab} onClick={() => setRightTab(tab)}
-                className={cn("flex-1 py-2.5 text-center text-[11px] font-medium tracking-wider uppercase border-b-2 transition-all",
-                  rightTab === tab ? "text-[#A78BFA] border-[#7C3AED]" : "text-[#6b7490] border-transparent hover:text-[#e2e6f0]")}>
-                {tab === "objects" ? "Objects" : tab === "classes" ? "Classes" : "Guide"}
+                className={cn("flex-1 py-2.5 text-center text-[11px] font-medium tracking-wider uppercase border-b-2 transition-all whitespace-nowrap px-1",
+                  rightTab === tab ? "text-[#A78BFA] border-[#7C3AED]" : "text-[#6b7490] border-transparent hover:text-[#e2e6f0]",
+                  tab === "chat" && "text-red-400 border-red-500/50")}>
+                {tab === "objects" ? "Objects" : tab === "classes" ? "Classes" : tab === "guide" ? "Guide" : "💬 Chat"}
               </button>
             ))}
           </div>
@@ -700,26 +851,92 @@ export default function AnnotationWorkspace() {
                   </div>
                 )}
                 <div className="bg-[#1C1730] border border-[#7C3AED]/15 rounded-xl p-3">
-                  <div className="text-[11px] font-semibold text-[#e2e6f0] mb-2">Tool guide</div>
-                  <div className="space-y-2 text-[11px] text-[#6b7490]">
+                  <div className="text-[11px] font-semibold text-[#e2e6f0] mb-2">Tool shortcuts</div>
+                  <div className="space-y-1.5 text-[11px] text-[#6b7490]">
                     {[
-                      { icon: "⬚", tool: "Bounding Box", desc: "Click + drag to draw a rectangle" },
-                      { icon: "⬡", tool: "Polygon", desc: "Click points, double-click to close" },
-                      { icon: "╱", tool: "Polyline", desc: "Click points, double-click to finish" },
-                      { icon: "✚", tool: "Keypoint", desc: "Click once to place a point" },
-                      { icon: "⌒", tool: "Segmentation", desc: "Click + drag to draw a freehand mask" },
-                      { icon: "✦", tool: "AI Auto", desc: "Click once to auto-generate boxes" },
-                    ].map(({ icon, tool, desc }) => (
-                      <div key={tool} className="flex gap-2">
-                        <span className="text-[#A78BFA] w-4 flex-shrink-0">{icon}</span>
-                        <div>
+                      { key: "B", tool: "Bounding Box", desc: "Click + drag" },
+                      { key: "P", tool: "Polygon", desc: "Click, dbl-click to close" },
+                      { key: "L", tool: "Polyline", desc: "Click, dbl-click to finish" },
+                      { key: "K", tool: "Keypoint", desc: "Click once to place" },
+                      { key: "S", tool: "Segmentation", desc: "Click + drag freehand" },
+                      { key: "A", tool: "AI Auto", desc: "Auto-generate boxes" },
+                      { key: "R", tool: "Pre-Annotate", desc: "GPU inference (stub)" },
+                      { key: "Space", tool: "Pan", desc: "Toggle pan mode" },
+                    ].map(({ key, tool, desc }) => (
+                      <div key={tool} className="flex items-center gap-2">
+                        <kbd className="bg-[#09071A] border border-[#7C3AED]/20 rounded px-1.5 py-0.5 font-mono text-[10px] text-[#A78BFA] min-w-[28px] text-center">{key}</kbd>
+                        <div className="flex-1">
                           <span className="text-[#e2e6f0] font-medium">{tool}</span>
                           <span className="text-[#3D2D6A]"> — {desc}</span>
                         </div>
                       </div>
                     ))}
                   </div>
-                  <p className="text-[10px] text-[#3D2D6A] mt-3">Press <span className="font-mono bg-[#1C1730] px-1 rounded">ESC</span> to cancel · <span className="font-mono bg-[#1C1730] px-1 rounded">⌘Z</span> to undo</p>
+                  <div className="mt-3 pt-2 border-t border-[#7C3AED]/8">
+                    <p className="text-[10px] text-[#6b7490] font-semibold mb-1">Label shortcuts</p>
+                    <div className="flex flex-wrap gap-1">
+                      {labelClasses.slice(0, 9).map((lc, i) => (
+                        <span key={lc.id} className="flex items-center gap-1 bg-[#09071A] border border-[#7C3AED]/15 rounded px-1.5 py-0.5 text-[10px]">
+                          <kbd className="text-[#A78BFA] font-mono">{i + 1}</kbd>
+                          <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: lc.color }} />
+                          <span className="text-[#6b7490] truncate max-w-[50px]">{lc.name}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-[#3D2D6A] mt-2">
+                    <span className="font-mono bg-[#09071A] px-1 rounded">ESC</span> cancel ·
+                    <span className="font-mono bg-[#09071A] px-1 rounded ml-1">⌘Z</span> undo
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* CHAT TAB */}
+            {rightTab === "chat" && (
+              <div className="flex flex-col h-full gap-2">
+                <div className="bg-[rgba(245,96,96,0.08)] border border-[rgba(245,96,96,0.2)] rounded-xl p-2.5 mb-1">
+                  <p className="text-[10px] font-semibold text-[#f56060] mb-0.5">Rejection Reason</p>
+                  <p className="text-[11px] text-[#f56060]/80 leading-relaxed">{t.rejectionNote ?? "No reason provided."}</p>
+                </div>
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-[#3D2D6A] mt-1">Dispute Thread</p>
+                <div className="flex-1 overflow-y-auto space-y-2 min-h-[120px]" style={{ scrollbarWidth: "thin", scrollbarColor: "#1C1730 transparent" }}>
+                  {comments.isLoading ? (
+                    <div className="flex justify-center pt-4"><Loader2 className="w-3.5 h-3.5 animate-spin text-[#6b7490]" /></div>
+                  ) : (comments.data ?? []).length === 0 ? (
+                    <div className="text-center py-6 text-[#3D2D6A]">
+                      <MessageSquare className="w-6 h-6 mx-auto mb-1.5 opacity-20" />
+                      <p className="text-[11px]">No messages yet</p>
+                      <p className="text-[10px]">Reply to the reviewer below</p>
+                    </div>
+                  ) : (
+                    (comments.data ?? []).map((c) => (
+                      <div key={c.id} className={cn("flex flex-col gap-0.5 px-2.5 py-2 rounded-xl",
+                        c.userRole === "admin" || c.userRole === "reviewer"
+                          ? "bg-[#7C3AED]/15 ml-4"
+                          : "bg-[#1C1730] mr-4")}>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-semibold text-[#A78BFA]">{c.userName}</span>
+                          <span className="text-[9px] text-[#3D2D6A] capitalize">{c.userRole}</span>
+                        </div>
+                        <p className="text-[11px] text-[#e2e6f0] leading-relaxed">{c.message}</p>
+                        <span className="text-[9px] text-[#3D2D6A]">{new Date(c.createdAt).toLocaleTimeString()}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+                <div className="flex gap-1.5 pt-2 border-t border-[#7C3AED]/10 mt-auto">
+                  <input
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && sendComment()}
+                    placeholder="Reply to reviewer…"
+                    className="flex-1 bg-[#1C1730] border border-[#7C3AED]/15 rounded-xl px-2.5 py-1.5 text-[11px] text-[#e2e6f0] placeholder-[#3D2D6A] outline-none focus:border-[#7C3AED]/40"
+                  />
+                  <button onClick={sendComment} disabled={!chatInput.trim() || sendingChat}
+                    className="w-7 h-7 flex items-center justify-center bg-[#7C3AED] hover:bg-[#6D28D9] rounded-xl text-white disabled:opacity-40 transition-all flex-shrink-0">
+                    {sendingChat ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
+                  </button>
                 </div>
               </div>
             )}
@@ -751,6 +968,35 @@ export default function AnnotationWorkspace() {
         <span>{annos.length} annotation{annos.length !== 1 ? "s" : ""}</span>
         <span className="ml-auto capitalize">{activeTool} · {Math.round(zoom * 100)}% zoom</span>
       </div>
+
+      {/* ── AUTO-QA MODAL ── */}
+      {showQaModal && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center" onClick={() => setShowQaModal(false)}>
+          <div className="bg-[#120E22] border border-amber-500/30 rounded-2xl w-[380px] p-5 shadow-[0_24px_60px_rgba(0,0,0,0.7)]" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-2.5 mb-4">
+              <div className="w-9 h-9 rounded-xl bg-amber-500/15 flex items-center justify-center flex-shrink-0">
+                <AlertTriangle className="w-4.5 h-4.5 text-amber-400" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-white">Auto-QA Warnings</h3>
+                <p className="text-[11px] text-slate-500">Found {qaWarnings.length} issue{qaWarnings.length !== 1 ? "s" : ""} — review before submitting</p>
+              </div>
+            </div>
+            <div className="space-y-2 mb-4">
+              {qaWarnings.map((w, i) => (
+                <div key={i} className="flex items-start gap-2.5 bg-amber-500/8 border border-amber-500/20 rounded-xl px-3 py-2.5">
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-400 flex-shrink-0 mt-0.5" />
+                  <p className="text-[11px] text-amber-300/90 leading-relaxed">{w}</p>
+                </div>
+              ))}
+            </div>
+            <div className="flex gap-2 justify-end">
+              <button onClick={() => setShowQaModal(false)} className="px-3 py-1.5 text-xs text-slate-400 border border-[#7C3AED]/15 rounded-xl hover:bg-[#1C1730] transition-colors">Fix Issues</button>
+              <button onClick={doSubmit} className="px-3 py-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-black font-semibold rounded-xl transition-colors">Submit Anyway</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── FLAG MODAL ── */}
       {showFlag && (

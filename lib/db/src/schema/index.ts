@@ -4,3 +4,7 @@ export * from "./projects";
 export * from "./tasks";
 export * from "./exports";
 export * from "./activity";
+export * from "./comments";
+export * from "./webhooks";
+export * from "./audit";
+export * from "./settings";

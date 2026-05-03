@@ -1,115 +1,93 @@
-# AnnotateIQ — Workspace
+# AnnotateIQ
 
-## Overview
-
-Full-stack B2B SaaS platform for AI data annotation management.
-Built as a pnpm monorepo with React+Vite frontend, Express API server, and PostgreSQL.
-
-## Product
-
-**AnnotateIQ** — Three user portals:
-- **Admin**: Dashboard, Projects, Tasks, Clients, Workforce, Exports
-- **Annotator**: Task queue + full annotation workspace (bbox, polygon, polyline, keypoint, segmentation, AI auto-segment)
-- **Client**: Project portal with real-time progress tracking and export downloads
+A full-stack B2B SaaS platform for AI data annotation management with three portals: Admin, Annotator, and Client.
 
 ## Architecture
 
-```
-artifacts/
-  annotateiq/        React+Vite frontend (port via $PORT, previewPath /)
-  api-server/        Express API server (port 8080, previewPath /api)
-lib/
-  api-spec/          OpenAPI spec + Orval codegen (generates api-client-react + api-zod)
-  api-client-react/  React Query hooks + custom-fetch (with setAuthTokenGetter)
-  api-zod/           Zod schemas from OpenAPI spec
-  db/                Drizzle ORM schemas + client
-```
+- **Frontend**: React + Vite (artifact: `annotateiq`, preview at `/`)
+- **Backend**: Express API server (artifact: `api-server`, runs at `/api`)
+- **Database**: PostgreSQL + Drizzle ORM (lib: `@workspace/db`)
+- **API Client**: Auto-generated from OpenAPI spec (`lib/api-spec`) via Orval — React Query hooks
 
-## Stack
+## Portals & Demo Accounts
 
-- **Monorepo**: pnpm workspaces
-- **Node.js**: 24, **TypeScript**: 5.9
-- **Frontend**: React 19 + Vite 7 + Tailwind v4 + shadcn/ui + Recharts + Wouter
-- **Backend**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM
-- **Auth**: Base64 token (userId:email:timestamp), stored in localStorage as `auth_token`
-- **Validation**: Zod + drizzle-zod
-- **API codegen**: Orval from OpenAPI spec
-- **Build**: esbuild
+All passwords: `password`
 
-## UI Theme
+| Role | Email | Access |
+|---|---|---|
+| Admin | admin@annotateiq.com | Full platform management |
+| Annotator | annotator@annotateiq.com | Task queue + annotation workspace |
+| Reviewer | reviewer@annotateiq.com | Review queue |
+| Client | client@annotateiq.com | Project status portal |
 
-- **Font**: Poppins (via Google Fonts)
-- **Color palette** — deep purple/violet:
-  - Page bg: `#09071A`
-  - Card bg: `#120E22`
-  - Elevated / inputs: `#1C1730`
-  - Primary violet: `#7C3AED` (hover `#6D28D9`)
-  - Light violet / text: `#A78BFA`
-  - Borders: `rgba(124,58,237,0.10–0.20)`
-- **Rounded corners**: `rounded-2xl` for cards, `rounded-xl` for buttons/badges
-- **Button text**: white (violet background is dark)
+## Design System
 
-## Database Schema (lib/db/src/schema/)
+- **Font**: Poppins (Google Fonts)
+- **Colors**: Primary `#7C3AED` (violet), Page BG `#09071A`, Card BG `#120E22`, Elevated `#1C1730`
+- **Primary hover**: `#6D28D9`, Accent text: `#A78BFA`
 
-- `users` — id, name, email, password_hash, role (admin|annotator|reviewer|client), tier, accuracyScore, tasksCompleted, streakDays, avgTimePerTask, isActive, clientId
-- `clients` — id, name, email, company, billingPlan
-- `projects` — id, name, description, clientId, status, priority, deadline, guidelines, slaStatus
-- `label_classes` — id, projectId, name, color, parentId
-- `tasks` — id, projectId, imageUrl, status, assignedTo, rejectionNote, flagReason, completedAt
-- `annotations` — id, taskId, annotatorId, labelClass, type, coordinates, confidence, notes
-- `exports` — id, projectId, format, status, taskCount, fileSizeBytes, downloadUrl, createdBy
-- `activity_events` — id, type, message, projectId, projectName, userId, userName
+## Features Built
 
-## Key Commands
+### Admin Portal
+- **Dashboard**: Summary stats, SLA chart, activity feed
+- **Projects**: Create/manage annotation projects with label classes + guidelines
+- **Tasks**: Full task queue with assign/approve/reject + Smart Queue (Active Learning sort)
+- **Dispute Chat**: Threaded comments on rejected tasks between admin and annotator
+- **Clients**: Client company management with linked projects
+- **Workforce**: Annotator performance dashboard
+- **Exports**: Dataset export in COCO / Pascal VOC / YOLO formats
+- **Audit Log**: Immutable trail of all platform mutations at `/audit`
+- **Webhooks**: Configure POST endpoints for task/project events at `/webhooks`
+- **Platform Settings**: White-label branding (logo, name, color) + AI GPU config at `/settings`
+- **Command Palette**: Cmd+K global search/navigation
 
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks from OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
+### Annotator Workspace
+- **Canvas**: SVG overlay with Bounding Box, Polygon, Polyline, Keypoint, Segmentation tools
+- **AI Auto-Segment**: Mock AI box generation (ready for GPU)
+- **Pre-Annotation**: GPU stub via `POST /api/tasks/:id/pre-annotate` (connects to inference service)
+- **Auto-QA**: Validates annotations before submit (size, count checks)
+- **Label Propagation**: Auto-suggests label after 3 consecutive same-class annotations
+- **Keyboard Shortcuts**: B/P/L/K/S/A/R + 1-9 for label selection
+- **Dispute Chat**: Reply to reviewer rejection notes in workspace
+- **Flag**: Mark tasks as problematic with reason selection
 
-## Auth Flow
+### Client Portal
+- Project overview with progress tracking
+- Image dataset upload (drag-drop, ZIP, URL list, CSV)
+- 4-tab upload interface
 
-Password hashed with SHA-256 + salt `annotateiq_salt`.
-Token format: `base64(userId:email:timestamp)`.
-Frontend: `setAuthTokenGetter(() => localStorage.getItem("auth_token"))` in main.tsx.
-Backend: `Authorization: Bearer <token>` header parsed in auth middleware.
+## Database Schema
 
-## Critical API Pattern
-
-All Orval-generated **mutation hooks** wrap the request body in `{ data: <body> }`:
-```ts
-createProject.mutateAsync({ data: { name, clientId, ... } })
-assignTask.mutateAsync({ id, data: { annotatorId } })
-```
-Hooks that take only an `id` (no body) do NOT use `data`:
-```ts
-approveTask.mutateAsync({ id })
-submitTask.mutateAsync({ id })
-```
-
-## Demo Accounts (all use password: "password")
-
-| Email | Role |
-|-------|------|
-| admin@annotateiq.com | admin |
-| annotator@annotateiq.com | annotator (Maria Santos) |
-| james@annotateiq.com | annotator (James Okafor) |
-| client@annotateiq.com | client |
+Tables: `users`, `clients`, `projects`, `label_classes`, `tasks`, `annotations`, `exports`, `activity_events`, `task_comments`, `webhooks`, `webhook_deliveries`, `audit_logs`, `platform_settings`
 
 ## API Routes
 
-All routes prefixed with `/api`:
-- `POST /auth/login`, `GET /auth/me`, `POST /auth/logout`
-- `GET /users`, `POST /users`, `GET /users/:id`, `PATCH /users/:id`
-- `GET /clients`, `POST /clients`, `GET /clients/:id`, `PATCH /clients/:id`
-- `GET /projects`, `POST /projects`, `GET /projects/:id`, `PATCH /projects/:id`, `GET /projects/:id/stats`
-- `GET /tasks`, `POST /tasks`, `GET /tasks/:id`, `PATCH /tasks/:id`
-- `POST /tasks/:id/assign`, `POST /tasks/:id/submit`, `POST /tasks/:id/approve`, `POST /tasks/:id/reject`, `POST /tasks/:id/flag`
-- `GET /tasks/:id/annotations`, `PUT /tasks/:id/annotations`
-- `GET /workforce/annotators`, `GET /workforce/annotators/:id/performance`
-- `GET /exports`, `POST /exports`
-- `GET /dashboard/summary`, `GET /dashboard/activity`, `GET /dashboard/sla`
+### Tasks
+- `GET/POST /api/tasks` — list & create
+- `GET /api/tasks/:id` — get with label classes + guidelines
+- `POST /api/tasks/:id/submit` — submit + fire webhook + audit log
+- `POST /api/tasks/:id/approve` — approve + fire webhook + audit log
+- `POST /api/tasks/:id/reject` — reject + fire webhook + audit log
+- `POST /api/tasks/:id/pre-annotate` — GPU inference stub
+- `GET/POST /api/tasks/:id/comments` — dispute thread
 
-## Codegen Notes
+### System
+- `GET/PATCH /api/settings` — platform settings
+- `GET /api/audit-logs` — immutable audit trail
+- `GET/POST/PATCH/DELETE /api/webhooks` — webhook management
+- `GET /api/webhooks/:id/deliveries` — delivery log
 
-After codegen (`orval`), `lib/api-zod/src/index.ts` is overwritten by a post-step to only `export * from "./generated/api"` to avoid double-export conflicts.
+## Key Patterns
+
+- **Orval codegen**: All mutations wrap body in `{ data: <body> }`. ID-only mutations (approveTask, submitTask) do NOT use data wrapper.
+- **Auth**: SHA-256 hash, token stored as `auth_token` in localStorage, user data as `auth_user`
+- **Webhook firing**: Non-blocking (`fireWebhook(...).catch(() => {})`) to avoid blocking API responses
+- **Smart Queue**: Client-side sort by rejection/pending/flagged/submitted priority score
+
+## GPU / AI Integration
+
+Pre-annotation endpoint (`POST /api/tasks/:id/pre-annotate`) accepts:
+- `model`: `"yolov8"` | `"sam2"` | `"paddleocr"`
+- `inferenceUrl`: Your GPU inference service URL
+
+When `inferenceUrl` is provided, it POSTs `{ image_url, model }` and expects back bounding box predictions. Configure in Platform Settings.
