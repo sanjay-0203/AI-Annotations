@@ -56,12 +56,14 @@ export default function ProjectsPage() {
     e.preventDefault();
     try {
       await createProject.mutateAsync({
-        name: form.name,
-        description: form.description,
-        clientId: parseInt(form.clientId),
-        priority: form.priority as any,
-        deadline: form.deadline || undefined,
-        guidelines: form.guidelines || undefined,
+        data: {
+          name: form.name,
+          description: form.description,
+          clientId: parseInt(form.clientId),
+          priority: form.priority as any,
+          deadline: form.deadline || undefined,
+          guidelines: form.guidelines || undefined,
+        },
       });
       await qc.invalidateQueries({ queryKey: getListProjectsQueryKey() });
       setShowCreate(false);

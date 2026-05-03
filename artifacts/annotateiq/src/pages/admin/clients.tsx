@@ -36,7 +36,7 @@ export default function ClientsPage() {
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     try {
-      await createClient.mutateAsync({ name: form.name, email: form.email, company: form.company, billingPlan: form.billingPlan as any });
+      await createClient.mutateAsync({ data: { name: form.name, email: form.email, company: form.company, billingPlan: form.billingPlan as any } });
       await qc.invalidateQueries({ queryKey: getListClientsQueryKey() });
       setShowCreate(false);
       setForm({ name: "", email: "", company: "", billingPlan: "starter" });

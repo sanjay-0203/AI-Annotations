@@ -47,7 +47,7 @@ export default function ExportsPage() {
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     try {
-      await createExport.mutateAsync({ projectId: parseInt(form.projectId), format: form.format as any });
+      await createExport.mutateAsync({ data: { projectId: parseInt(form.projectId), format: form.format as any } });
       await qc.invalidateQueries({ queryKey: getListExportsQueryKey({}) });
       setShowCreate(false);
       setForm({ projectId: "", format: "coco_json" });
