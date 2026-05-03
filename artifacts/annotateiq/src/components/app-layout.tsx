@@ -13,7 +13,6 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 
 const adminNav = [
   { href: "/", icon: LayoutDashboard, label: "Dashboard" },
@@ -47,19 +46,19 @@ export function AppLayout({ children, title, breadcrumb }: AppLayoutProps) {
     : clientNav;
 
   const roleColor = user?.role === "admin" ? "bg-violet-500/20 text-violet-300"
-    : user?.role === "annotator" ? "bg-teal-500/20 text-teal-300"
+    : user?.role === "annotator" ? "bg-fuchsia-500/20 text-fuchsia-300"
     : user?.role === "reviewer" ? "bg-amber-500/20 text-amber-300"
-    : "bg-blue-500/20 text-blue-300";
+    : "bg-indigo-500/20 text-indigo-300";
 
   return (
-    <div className="flex h-screen bg-[#0F1117] overflow-hidden">
+    <div className="flex h-screen bg-[#09071A] overflow-hidden">
       {/* Sidebar */}
-      <aside className="w-[220px] flex-shrink-0 bg-[#13151C] border-r border-white/5 flex flex-col">
+      <aside className="w-[220px] flex-shrink-0 bg-[#0D0A1E] border-r border-[#7C3AED]/10 flex flex-col">
         {/* Logo */}
-        <div className="px-5 py-5 border-b border-white/5">
+        <div className="px-5 py-5 border-b border-[#7C3AED]/10">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-[#06B6D4] flex items-center justify-center flex-shrink-0">
-              <Target className="w-4 h-4 text-[#0F1117]" />
+            <div className="w-7 h-7 rounded-lg bg-[#7C3AED] flex items-center justify-center flex-shrink-0">
+              <Target className="w-4 h-4 text-white" />
             </div>
             <span className="font-bold text-white tracking-tight text-sm">AnnotateIQ</span>
           </div>
@@ -73,10 +72,10 @@ export function AppLayout({ children, title, breadcrumb }: AppLayoutProps) {
               <Link key={item.href} href={item.href}>
                 <div
                   className={cn(
-                    "flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-all cursor-pointer",
+                    "flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer",
                     isActive
-                      ? "bg-[#06B6D4]/15 text-[#06B6D4]"
-                      : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
+                      ? "bg-[#7C3AED]/20 text-[#A78BFA]"
+                      : "text-slate-400 hover:text-slate-200 hover:bg-[#7C3AED]/10"
                   )}
                 >
                   <item.icon className="w-4 h-4 flex-shrink-0" />
@@ -88,13 +87,13 @@ export function AppLayout({ children, title, breadcrumb }: AppLayoutProps) {
         </nav>
 
         {/* User */}
-        <div className="px-3 py-4 border-t border-white/5">
-          <div className="flex items-center gap-2.5 px-2 py-2 rounded-md mb-2">
-            <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#06B6D4] to-[#8B5CF6] flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
+        <div className="px-3 py-4 border-t border-[#7C3AED]/10">
+          <div className="flex items-center gap-2.5 px-2 py-2 rounded-lg mb-2">
+            <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#7C3AED] to-[#4C1D95] flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
               {user?.name?.charAt(0)}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-white truncate">{user?.name}</p>
+              <p className="text-xs font-semibold text-white truncate">{user?.name}</p>
               <span className={cn("text-[10px] px-1.5 py-0.5 rounded font-medium", roleColor)}>
                 {user?.role}
               </span>
@@ -104,7 +103,7 @@ export function AppLayout({ children, title, breadcrumb }: AppLayoutProps) {
             variant="ghost"
             size="sm"
             onClick={logout}
-            className="w-full justify-start text-slate-500 hover:text-slate-300 hover:bg-white/5 text-xs px-2"
+            className="w-full justify-start text-slate-500 hover:text-slate-300 hover:bg-[#7C3AED]/10 text-xs px-2"
           >
             <LogOut className="w-3.5 h-3.5 mr-2" />
             Sign out
@@ -116,7 +115,7 @@ export function AppLayout({ children, title, breadcrumb }: AppLayoutProps) {
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Top bar */}
         {(title || breadcrumb) && (
-          <header className="px-6 py-4 border-b border-white/5 bg-[#0F1117] flex-shrink-0">
+          <header className="px-6 py-4 border-b border-[#7C3AED]/10 bg-[#09071A] flex-shrink-0">
             {breadcrumb && (
               <div className="flex items-center gap-1.5 text-xs text-slate-500 mb-1">
                 {breadcrumb.map((crumb, i) => (
@@ -124,7 +123,7 @@ export function AppLayout({ children, title, breadcrumb }: AppLayoutProps) {
                     {i > 0 && <ChevronRight className="w-3 h-3" />}
                     {crumb.href ? (
                       <Link href={crumb.href}>
-                        <span className="hover:text-slate-300 cursor-pointer transition-colors">{crumb.label}</span>
+                        <span className="hover:text-[#A78BFA] cursor-pointer transition-colors">{crumb.label}</span>
                       </Link>
                     ) : (
                       <span className="text-slate-400">{crumb.label}</span>

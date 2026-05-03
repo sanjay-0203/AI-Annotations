@@ -8,11 +8,10 @@ import {
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Search, Check, X, ListTodo } from "lucide-react";
+import { Loader2, Check, X, ListTodo } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
@@ -21,7 +20,7 @@ const STATUS_BADGE: Record<string, string> = {
   assigned: "bg-blue-500/15 text-blue-400",
   in_progress: "bg-violet-500/15 text-violet-400",
   submitted: "bg-amber-500/15 text-amber-400",
-  in_review: "bg-[#06B6D4]/15 text-[#06B6D4]",
+  in_review: "bg-[#7C3AED]/15 text-[#A78BFA]",
   approved: "bg-emerald-500/15 text-emerald-400",
   rejected: "bg-red-500/15 text-red-400",
   flagged: "bg-pink-500/15 text-pink-400",
@@ -38,7 +37,7 @@ export default function TasksPage() {
   const { toast } = useToast();
 
   const queryParams = {
-    ...(projectId ? { projectId: parseInt(projectId) } : {}),
+    ...(projectId && projectId !== "_all" ? { projectId: parseInt(projectId) } : {}),
     ...(status !== "all" ? { status: status as any } : {}),
     limit: 50,
   };
@@ -78,19 +77,19 @@ export default function TasksPage() {
       <div className="p-6">
         <div className="flex items-center gap-3 mb-6">
           <Select value={projectId} onValueChange={setProjectId}>
-            <SelectTrigger className="bg-[#1C1E26] border-white/10 text-slate-300 text-sm h-8 w-48">
+            <SelectTrigger className="bg-[#120E22] border-[#7C3AED]/15 text-slate-300 text-sm h-8 w-48">
               <SelectValue placeholder="All Projects" />
             </SelectTrigger>
-            <SelectContent className="bg-[#1C1E26] border-white/10">
-              <SelectItem value="">All Projects</SelectItem>
+            <SelectContent className="bg-[#1C1730] border-[#7C3AED]/20">
+              <SelectItem value="_all">All Projects</SelectItem>
               {(projects.data ?? []).map((p) => <SelectItem key={p.id} value={String(p.id)}>{p.name}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={status} onValueChange={setStatus}>
-            <SelectTrigger className="bg-[#1C1E26] border-white/10 text-slate-300 text-sm h-8 w-36">
+            <SelectTrigger className="bg-[#120E22] border-[#7C3AED]/15 text-slate-300 text-sm h-8 w-36">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="bg-[#1C1E26] border-white/10">
+            <SelectContent className="bg-[#1C1730] border-[#7C3AED]/20">
               <SelectItem value="all">All Status</SelectItem>
               {["pending", "assigned", "in_progress", "submitted", "in_review", "approved", "rejected", "flagged"].map((s) => (
                 <SelectItem key={s} value={s}>{s.replace(/_/g, " ")}</SelectItem>
@@ -108,7 +107,7 @@ export default function TasksPage() {
             <p className="text-sm">No tasks found</p>
           </div>
         ) : (
-          <div className="bg-[#13151C] border border-white/5 rounded-xl divide-y divide-white/5">
+          <div className="bg-[#120E22] border border-[#7C3AED]/10 rounded-2xl divide-y divide-[#7C3AED]/8">
             <div className="grid grid-cols-12 gap-3 px-5 py-2.5 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
               <div className="col-span-1">ID</div>
               <div className="col-span-1">Preview</div>
@@ -118,12 +117,12 @@ export default function TasksPage() {
               <div className="col-span-3">Actions</div>
             </div>
             {(tasks.data?.tasks ?? []).map((task) => (
-              <div key={task.id} className="grid grid-cols-12 gap-3 items-center px-5 py-3 hover:bg-white/5 transition-colors">
+              <div key={task.id} className="grid grid-cols-12 gap-3 items-center px-5 py-3 hover:bg-[#7C3AED]/5 transition-colors">
                 <div className="col-span-1">
                   <p className="text-xs text-slate-500">#{task.id}</p>
                 </div>
                 <div className="col-span-1">
-                  <div className="w-10 h-8 rounded-md overflow-hidden bg-white/5">
+                  <div className="w-10 h-8 rounded-lg overflow-hidden bg-[#7C3AED]/10">
                     <img src={task.imageUrl} alt="" className="w-full h-full object-cover" />
                   </div>
                 </div>
@@ -136,7 +135,7 @@ export default function TasksPage() {
                   <p className="text-xs text-slate-400">{task.assignedToName ?? "—"}</p>
                 </div>
                 <div className="col-span-2">
-                  <span className={cn("text-[10px] px-1.5 py-0.5 rounded font-semibold", STATUS_BADGE[task.status])}>
+                  <span className={cn("text-[10px] px-1.5 py-0.5 rounded-lg font-semibold", STATUS_BADGE[task.status])}>
                     {task.status.replace(/_/g, " ")}
                   </span>
                 </div>
@@ -158,28 +157,28 @@ export default function TasksPage() {
       </div>
 
       <Dialog open={!!rejectTaskId} onOpenChange={() => setRejectTaskId(null)}>
-        <DialogContent className="bg-[#13151C] border-white/10 text-white">
+        <DialogContent className="bg-[#120E22] border-[#7C3AED]/20 text-white">
           <DialogHeader><DialogTitle>Reject Task</DialogTitle></DialogHeader>
-          <Textarea value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} placeholder="Reason..." className="bg-[#0F1117] border-white/10 text-white resize-none" rows={3} />
+          <Textarea value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} placeholder="Reason..." className="bg-[#1C1730] border-[#7C3AED]/20 text-white resize-none" rows={3} />
           <DialogFooter>
             <Button variant="ghost" onClick={() => setRejectTaskId(null)} className="text-slate-400">Cancel</Button>
-            <Button onClick={handleReject} disabled={!rejectNote} className="bg-red-500 hover:bg-red-600 text-white">Reject</Button>
+            <Button onClick={handleReject} disabled={!rejectNote} className="bg-red-500 hover:bg-red-600 text-white rounded-xl">Reject</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={!!assignTaskId} onOpenChange={() => setAssignTaskId(null)}>
-        <DialogContent className="bg-[#13151C] border-white/10 text-white">
+        <DialogContent className="bg-[#120E22] border-[#7C3AED]/20 text-white">
           <DialogHeader><DialogTitle>Assign Task</DialogTitle></DialogHeader>
           <Select value={annotatorId} onValueChange={setAnnotatorId}>
-            <SelectTrigger className="bg-[#0F1117] border-white/10 text-white"><SelectValue placeholder="Select annotator" /></SelectTrigger>
-            <SelectContent className="bg-[#1C1E26] border-white/10">
+            <SelectTrigger className="bg-[#1C1730] border-[#7C3AED]/20 text-white"><SelectValue placeholder="Select annotator" /></SelectTrigger>
+            <SelectContent className="bg-[#1C1730] border-[#7C3AED]/20">
               {(users.data ?? []).map((u) => <SelectItem key={u.id} value={String(u.id)}>{u.name}</SelectItem>)}
             </SelectContent>
           </Select>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setAssignTaskId(null)} className="text-slate-400">Cancel</Button>
-            <Button onClick={handleAssign} disabled={!annotatorId} className="bg-[#06B6D4] hover:bg-[#0891B2] text-[#0F1117] font-semibold">Assign</Button>
+            <Button onClick={handleAssign} disabled={!annotatorId} className="bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-semibold rounded-xl">Assign</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

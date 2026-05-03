@@ -13,13 +13,11 @@ const STATUS_BADGE: Record<string, string> = {
   assigned: "bg-blue-500/15 text-blue-400",
   in_progress: "bg-violet-500/15 text-violet-400",
   submitted: "bg-amber-500/15 text-amber-400",
-  in_review: "bg-[#06B6D4]/15 text-[#06B6D4]",
+  in_review: "bg-[#7C3AED]/15 text-[#A78BFA]",
   approved: "bg-emerald-500/15 text-emerald-400",
   rejected: "bg-red-500/15 text-red-400",
   flagged: "bg-pink-500/15 text-pink-400",
 };
-
-const STATUS_PRIORITY = ["rejected", "assigned", "in_progress", "submitted", "in_review", "approved", "flagged"];
 
 export default function AnnotatorDashboard() {
   const { user } = useAuth();
@@ -40,18 +38,17 @@ export default function AnnotatorDashboard() {
   return (
     <AppLayout title="My Queue">
       <div className="p-6 space-y-5">
-        {/* Stats row */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
             { label: "Accuracy Score", value: user?.accuracyScore ? `${user.accuracyScore.toFixed(1)}%` : "—", icon: Target, color: "text-emerald-400", bg: "bg-emerald-500/10" },
-            { label: "Tasks Completed", value: (user?.tasksCompleted ?? 0).toLocaleString(), icon: TrendingUp, color: "text-[#06B6D4]", bg: "bg-[#06B6D4]/10" },
+            { label: "Tasks Completed", value: (user?.tasksCompleted ?? 0).toLocaleString(), icon: TrendingUp, color: "text-[#A78BFA]", bg: "bg-[#7C3AED]/10" },
             { label: "In Queue", value: queuedTasks.length, icon: Clock, color: "text-amber-400", bg: "bg-amber-500/10" },
             { label: "Day Streak", value: `${user?.streakDays ?? 0}d`, icon: Flame, color: "text-orange-400", bg: "bg-orange-500/10" },
           ].map((s) => (
-            <div key={s.label} className="bg-[#13151C] border border-white/5 rounded-xl p-4">
+            <div key={s.label} className="bg-[#120E22] border border-[#7C3AED]/10 rounded-2xl p-4">
               <div className="flex items-center justify-between mb-3">
-                <p className="text-xs text-slate-500">{s.label}</p>
-                <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center", s.bg)}>
+                <p className="text-xs text-slate-500 font-medium">{s.label}</p>
+                <div className={cn("w-8 h-8 rounded-xl flex items-center justify-center", s.bg)}>
                   <s.icon className={cn("w-3.5 h-3.5", s.color)} />
                 </div>
               </div>
@@ -61,13 +58,12 @@ export default function AnnotatorDashboard() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {/* Task queue */}
-          <div className="lg:col-span-2 bg-[#13151C] border border-white/5 rounded-xl">
-            <div className="px-5 py-4 border-b border-white/5 flex items-center justify-between">
+          <div className="lg:col-span-2 bg-[#120E22] border border-[#7C3AED]/10 rounded-2xl">
+            <div className="px-5 py-4 border-b border-[#7C3AED]/8 flex items-center justify-between">
               <h3 className="text-sm font-semibold text-white">Active Queue ({queuedTasks.length})</h3>
               {queuedTasks.length > 0 && (
                 <Link href={`/annotator/tasks/${queuedTasks[0].id}`}>
-                  <button className="text-xs text-[#06B6D4] hover:text-[#0891B2] font-medium">Start Next →</button>
+                  <button className="text-xs text-[#A78BFA] hover:text-[#7C3AED] font-semibold">Start Next →</button>
                 </Link>
               )}
             </div>
@@ -79,15 +75,15 @@ export default function AnnotatorDashboard() {
                 <p className="text-sm text-slate-500">Queue is empty. Great work!</p>
               </div>
             ) : (
-              <div className="divide-y divide-white/5">
+              <div className="divide-y divide-[#7C3AED]/8">
                 {queuedTasks.slice(0, 10).map((task) => (
                   <Link key={task.id} href={`/annotator/tasks/${task.id}`}>
-                    <div className="flex items-center gap-3 px-5 py-3.5 hover:bg-white/5 transition-colors cursor-pointer group">
-                      <div className="w-10 h-10 rounded-md overflow-hidden flex-shrink-0 bg-white/5">
+                    <div className="flex items-center gap-3 px-5 py-3.5 hover:bg-[#7C3AED]/5 transition-colors cursor-pointer group">
+                      <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 bg-[#7C3AED]/10">
                         <img src={task.imageUrl} alt="" className="w-full h-full object-cover" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-white">Task #{task.id}</p>
+                        <p className="text-xs font-semibold text-white">Task #{task.id}</p>
                         <p className="text-[10px] text-slate-500">{task.projectName}</p>
                         {task.rejectionNote && (
                           <div className="flex items-center gap-1 mt-0.5">
@@ -96,10 +92,10 @@ export default function AnnotatorDashboard() {
                           </div>
                         )}
                       </div>
-                      <span className={cn("text-[10px] px-1.5 py-0.5 rounded font-semibold", STATUS_BADGE[task.status])}>
+                      <span className={cn("text-[10px] px-1.5 py-0.5 rounded-lg font-semibold", STATUS_BADGE[task.status])}>
                         {task.status.replace(/_/g, " ")}
                       </span>
-                      <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-[#06B6D4] transition-colors" />
+                      <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-[#A78BFA] transition-colors" />
                     </div>
                   </Link>
                 ))}
@@ -107,16 +103,15 @@ export default function AnnotatorDashboard() {
             )}
           </div>
 
-          {/* Throughput chart */}
-          <div className="bg-[#13151C] border border-white/5 rounded-xl p-5">
+          <div className="bg-[#120E22] border border-[#7C3AED]/10 rounded-2xl p-5">
             <h3 className="text-sm font-semibold text-white mb-4">Throughput (14d)</h3>
             {p && p.tasksPerDay.length > 0 ? (
               <ResponsiveContainer width="100%" height={160}>
                 <BarChart data={p.tasksPerDay} barSize={8}>
                   <XAxis dataKey="date" tick={{ fontSize: 9, fill: "#64748b" }} tickFormatter={(v) => v.slice(8)} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 9, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                  <Tooltip contentStyle={{ background: "#1C1E26", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, fontSize: 11 }} />
-                  <Bar dataKey="count" fill="#06B6D4" fillOpacity={0.8} radius={[2, 2, 0, 0]} />
+                  <Tooltip contentStyle={{ background: "#1C1730", border: "1px solid rgba(124,58,237,0.2)", borderRadius: 10, fontSize: 11 }} />
+                  <Bar dataKey="count" fill="#7C3AED" fillOpacity={0.85} radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             ) : (

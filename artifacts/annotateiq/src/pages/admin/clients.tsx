@@ -53,9 +53,9 @@ export default function ClientsPage() {
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
             <Input placeholder="Search clients..." value={search} onChange={(e) => setSearch(e.target.value)}
-              className="pl-8 bg-[#1C1E26] border-white/10 text-white text-sm h-8 w-56 placeholder:text-slate-600" />
+              className="pl-8 bg-[#120E22] border-[#7C3AED]/15 text-white text-sm h-8 w-56 placeholder:text-slate-600" />
           </div>
-          <Button onClick={() => setShowCreate(true)} size="sm" className="bg-[#06B6D4] hover:bg-[#0891B2] text-[#0F1117] font-semibold">
+          <Button onClick={() => setShowCreate(true)} size="sm" className="bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-semibold rounded-xl">
             <Plus className="w-3.5 h-3.5 mr-1.5" /> Add Client
           </Button>
         </div>
@@ -68,18 +68,18 @@ export default function ClientsPage() {
             <p className="text-sm">No clients found</p>
           </div>
         ) : (
-          <div className="bg-[#13151C] border border-white/5 rounded-xl divide-y divide-white/5">
+          <div className="bg-[#120E22] border border-[#7C3AED]/10 rounded-2xl divide-y divide-[#7C3AED]/8">
             {filtered.map((c) => (
               <Link key={c.id} href={`/clients/${c.id}`}>
-                <div className="flex items-center gap-4 px-5 py-4 hover:bg-white/5 transition-colors cursor-pointer group">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#06B6D4]/30 to-[#8B5CF6]/30 flex items-center justify-center text-sm font-bold text-white flex-shrink-0">
+                <div className="flex items-center gap-4 px-5 py-4 hover:bg-[#7C3AED]/5 transition-colors cursor-pointer group">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#7C3AED]/30 to-[#4C1D95]/30 flex items-center justify-center text-sm font-bold text-white flex-shrink-0">
                     {c.company.charAt(0)}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-white">{c.company}</p>
+                    <p className="text-sm font-semibold text-white">{c.company}</p>
                     <p className="text-xs text-slate-500">{c.name} · {c.email}</p>
                   </div>
-                  <span className={cn("text-[10px] px-2 py-0.5 rounded font-semibold capitalize", PLAN_COLORS[c.billingPlan])}>
+                  <span className={cn("text-[10px] px-2 py-0.5 rounded-lg font-semibold capitalize", PLAN_COLORS[c.billingPlan])}>
                     {c.billingPlan}
                   </span>
                   <div className="text-right">
@@ -90,7 +90,7 @@ export default function ClientsPage() {
                     <p className="text-sm font-bold text-white">{c.totalTasks.toLocaleString()}</p>
                     <p className="text-[10px] text-slate-500">tasks</p>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-slate-400 transition-colors" />
+                  <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-[#A78BFA] transition-colors" />
                 </div>
               </Link>
             ))}
@@ -99,19 +99,19 @@ export default function ClientsPage() {
       </div>
 
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
-        <DialogContent className="bg-[#13151C] border-white/10 text-white">
+        <DialogContent className="bg-[#120E22] border-[#7C3AED]/20 text-white">
           <DialogHeader><DialogTitle>Add Client</DialogTitle></DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4 mt-2">
-            <div><Label className="text-xs text-slate-400">Company Name *</Label>
-              <Input value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} required className="bg-[#0F1117] border-white/10 text-white mt-1" /></div>
-            <div><Label className="text-xs text-slate-400">Contact Name *</Label>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required className="bg-[#0F1117] border-white/10 text-white mt-1" /></div>
-            <div><Label className="text-xs text-slate-400">Email *</Label>
-              <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required className="bg-[#0F1117] border-white/10 text-white mt-1" /></div>
-            <div><Label className="text-xs text-slate-400">Billing Plan</Label>
+            <div><Label className="text-xs text-slate-400 font-medium">Company Name *</Label>
+              <Input value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} required className="bg-[#1C1730] border-[#7C3AED]/20 text-white mt-1" /></div>
+            <div><Label className="text-xs text-slate-400 font-medium">Contact Name *</Label>
+              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required className="bg-[#1C1730] border-[#7C3AED]/20 text-white mt-1" /></div>
+            <div><Label className="text-xs text-slate-400 font-medium">Email *</Label>
+              <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required className="bg-[#1C1730] border-[#7C3AED]/20 text-white mt-1" /></div>
+            <div><Label className="text-xs text-slate-400 font-medium">Billing Plan</Label>
               <Select value={form.billingPlan} onValueChange={(v) => setForm({ ...form, billingPlan: v })}>
-                <SelectTrigger className="bg-[#0F1117] border-white/10 text-white mt-1"><SelectValue /></SelectTrigger>
-                <SelectContent className="bg-[#1C1E26] border-white/10">
+                <SelectTrigger className="bg-[#1C1730] border-[#7C3AED]/20 text-white mt-1"><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-[#1C1730] border-[#7C3AED]/20">
                   {["starter", "growth", "scale", "enterprise"].map((p) => (
                     <SelectItem key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</SelectItem>
                   ))}
@@ -120,7 +120,7 @@ export default function ClientsPage() {
             </div>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setShowCreate(false)} className="text-slate-400">Cancel</Button>
-              <Button type="submit" disabled={createClient.isPending} className="bg-[#06B6D4] hover:bg-[#0891B2] text-[#0F1117] font-semibold">
+              <Button type="submit" disabled={createClient.isPending} className="bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-semibold rounded-xl">
                 {createClient.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Add Client"}
               </Button>
             </DialogFooter>

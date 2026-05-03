@@ -32,8 +32,7 @@ export default function ClientPortal() {
   return (
     <AppLayout title="My Projects">
       <div className="p-6 space-y-5">
-        {/* Welcome banner */}
-        <div className="bg-gradient-to-r from-[#06B6D4]/15 to-[#8B5CF6]/15 border border-[#06B6D4]/20 rounded-xl p-5">
+        <div className="bg-gradient-to-r from-[#7C3AED]/20 to-[#4C1D95]/15 border border-[#7C3AED]/20 rounded-2xl p-5">
           <h2 className="text-lg font-bold text-white mb-1">Welcome back{user?.name ? `, ${user.name.split(" ")[0]}` : ""}!</h2>
           <p className="text-sm text-slate-400">Here's a real-time overview of your annotation projects.</p>
           <div className="grid grid-cols-3 gap-4 mt-4">
@@ -52,10 +51,9 @@ export default function ClientPortal() {
           </div>
         </div>
 
-        {/* SLA alert */}
         {atRisk > 0 && (
-          <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-amber-500/20 flex items-center justify-center flex-shrink-0">
+          <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4 flex items-center gap-3">
+            <div className="w-8 h-8 rounded-xl bg-amber-500/20 flex items-center justify-center flex-shrink-0">
               <TrendingUp className="w-4 h-4 text-amber-400" />
             </div>
             <p className="text-sm text-amber-300">
@@ -64,7 +62,6 @@ export default function ClientPortal() {
           </div>
         )}
 
-        {/* Projects */}
         {projects.isLoading ? (
           <div className="flex items-center gap-2 text-slate-500"><Loader2 className="w-4 h-4 animate-spin" /> Loading projects...</div>
         ) : data.length === 0 ? (
@@ -76,10 +73,10 @@ export default function ClientPortal() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {data.map((p) => (
               <Link key={p.id} href={`/client/projects/${p.id}`}>
-                <div className="bg-[#13151C] border border-white/5 rounded-xl p-5 hover:border-white/10 transition-all cursor-pointer group">
+                <div className="bg-[#120E22] border border-[#7C3AED]/10 rounded-2xl p-5 hover:border-[#7C3AED]/30 transition-all cursor-pointer group">
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex-1">
-                      <h3 className="text-sm font-semibold text-white group-hover:text-[#06B6D4] transition-colors">{p.name}</h3>
+                      <h3 className="text-sm font-semibold text-white group-hover:text-[#A78BFA] transition-colors">{p.name}</h3>
                       {p.deadline && (
                         <div className="flex items-center gap-1 mt-1 text-xs text-slate-500">
                           <Calendar className="w-3 h-3" />
@@ -87,7 +84,7 @@ export default function ClientPortal() {
                         </div>
                       )}
                     </div>
-                    <span className={cn("text-[10px] px-2 py-1 rounded-lg border font-semibold uppercase ml-2", SLA_BG[p.slaStatus], SLA_COLORS[p.slaStatus])}>
+                    <span className={cn("text-[10px] px-2 py-1 rounded-xl border font-semibold uppercase ml-2", SLA_BG[p.slaStatus], SLA_COLORS[p.slaStatus])}>
                       {p.slaStatus.replace("_", " ")}
                     </span>
                   </div>
@@ -97,9 +94,9 @@ export default function ClientPortal() {
                       <span className="text-xs text-slate-500">{p.approvedTasks.toLocaleString()} / {p.totalTasks.toLocaleString()} approved</span>
                       <span className="text-sm font-bold text-white">{p.progressPercent}%</span>
                     </div>
-                    <div className="h-2 bg-white/5 rounded-full overflow-hidden">
+                    <div className="h-2 bg-[#7C3AED]/10 rounded-full overflow-hidden">
                       <div
-                        className={cn("h-full rounded-full transition-all", p.slaStatus === "overdue" ? "bg-red-500" : p.slaStatus === "at_risk" ? "bg-amber-500" : "bg-[#06B6D4]")}
+                        className={cn("h-full rounded-full transition-all", p.slaStatus === "overdue" ? "bg-red-500" : p.slaStatus === "at_risk" ? "bg-amber-500" : "bg-gradient-to-r from-[#7C3AED] to-[#A78BFA]")}
                         style={{ width: `${p.progressPercent}%` }}
                       />
                     </div>
@@ -107,7 +104,7 @@ export default function ClientPortal() {
 
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] text-slate-600 capitalize">{p.status.replace("_", " ")}</span>
-                    <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-[#06B6D4] transition-colors" />
+                    <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-[#A78BFA] transition-colors" />
                   </div>
                 </div>
               </Link>

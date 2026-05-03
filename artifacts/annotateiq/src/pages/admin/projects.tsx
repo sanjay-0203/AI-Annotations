@@ -10,8 +10,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -81,7 +79,6 @@ export default function ProjectsPage() {
   return (
     <AppLayout title="Projects">
       <div className="p-6">
-        {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <div className="relative">
@@ -90,14 +87,14 @@ export default function ProjectsPage() {
                 placeholder="Search projects..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-8 bg-[#1C1E26] border-white/10 text-white text-sm h-8 w-56 placeholder:text-slate-600"
+                className="pl-8 bg-[#120E22] border-[#7C3AED]/15 text-white text-sm h-8 w-56 placeholder:text-slate-600"
               />
             </div>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="bg-[#1C1E26] border-white/10 text-slate-300 text-sm h-8 w-36">
+              <SelectTrigger className="bg-[#120E22] border-[#7C3AED]/15 text-slate-300 text-sm h-8 w-36">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-[#1C1E26] border-white/10">
+              <SelectContent className="bg-[#1C1730] border-[#7C3AED]/20">
                 <SelectItem value="all">All Status</SelectItem>
                 <SelectItem value="pending">Pending</SelectItem>
                 <SelectItem value="in_progress">In Progress</SelectItem>
@@ -107,12 +104,11 @@ export default function ProjectsPage() {
               </SelectContent>
             </Select>
           </div>
-          <Button onClick={() => setShowCreate(true)} size="sm" className="bg-[#06B6D4] hover:bg-[#0891B2] text-[#0F1117] font-semibold">
+          <Button onClick={() => setShowCreate(true)} size="sm" className="bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-semibold rounded-xl">
             <Plus className="w-3.5 h-3.5 mr-1.5" /> New Project
           </Button>
         </div>
 
-        {/* Projects grid */}
         {projects.isLoading ? (
           <div className="flex items-center gap-2 text-slate-500"><Loader2 className="w-4 h-4 animate-spin" /> Loading...</div>
         ) : filtered.length === 0 ? (
@@ -124,20 +120,20 @@ export default function ProjectsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {filtered.map((p) => (
               <Link key={p.id} href={`/projects/${p.id}`}>
-                <div className="bg-[#13151C] border border-white/5 rounded-xl p-4 hover:border-white/10 hover:bg-[#1C1E26]/50 transition-all cursor-pointer group">
+                <div className="bg-[#120E22] border border-[#7C3AED]/10 rounded-2xl p-4 hover:border-[#7C3AED]/30 hover:bg-[#1C1730]/60 transition-all cursor-pointer group">
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-white truncate group-hover:text-[#06B6D4] transition-colors">{p.name}</p>
+                      <p className="text-sm font-semibold text-white truncate group-hover:text-[#A78BFA] transition-colors">{p.name}</p>
                       <p className="text-xs text-slate-500 mt-0.5">{p.clientName}</p>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-slate-400 flex-shrink-0 ml-2 transition-colors" />
+                    <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-[#A78BFA] flex-shrink-0 ml-2 transition-colors" />
                   </div>
 
                   <div className="flex items-center gap-2 mb-3 flex-wrap">
-                    <span className={cn("text-[10px] px-1.5 py-0.5 rounded border font-semibold uppercase tracking-wide", STATUS_COLORS[p.status])}>
+                    <span className={cn("text-[10px] px-1.5 py-0.5 rounded-lg border font-semibold uppercase tracking-wide", STATUS_COLORS[p.status])}>
                       {p.status.replace("_", " ")}
                     </span>
-                    <span className={cn("text-[10px] px-1.5 py-0.5 rounded font-semibold uppercase tracking-wide", PRIORITY_COLORS[p.priority])}>
+                    <span className={cn("text-[10px] px-1.5 py-0.5 rounded-lg font-semibold uppercase tracking-wide", PRIORITY_COLORS[p.priority])}>
                       {p.priority}
                     </span>
                     <span className={cn("text-[10px] font-semibold ml-auto", SLA_COLORS[p.slaStatus])}>
@@ -150,9 +146,9 @@ export default function ProjectsPage() {
                       <span className="text-[10px] text-slate-500">{p.approvedTasks}/{p.totalTasks} approved</span>
                       <span className="text-[10px] font-semibold text-white">{p.progressPercent}%</span>
                     </div>
-                    <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
+                    <div className="h-1.5 bg-[#7C3AED]/10 rounded-full overflow-hidden">
                       <div
-                        className={cn("h-full rounded-full transition-all", p.slaStatus === "overdue" ? "bg-red-500" : p.slaStatus === "at_risk" ? "bg-amber-500" : "bg-[#06B6D4]")}
+                        className={cn("h-full rounded-full transition-all", p.slaStatus === "overdue" ? "bg-red-500" : p.slaStatus === "at_risk" ? "bg-amber-500" : "bg-gradient-to-r from-[#7C3AED] to-[#A78BFA]")}
                         style={{ width: `${p.progressPercent}%` }}
                       />
                     </div>
@@ -171,24 +167,23 @@ export default function ProjectsPage() {
         )}
       </div>
 
-      {/* Create dialog */}
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
-        <DialogContent className="bg-[#13151C] border-white/10 text-white max-w-lg">
+        <DialogContent className="bg-[#120E22] border-[#7C3AED]/20 text-white max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-white">Create Project</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4 mt-2">
             <div>
-              <Label className="text-xs text-slate-400">Project Name *</Label>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required className="bg-[#0F1117] border-white/10 text-white mt-1" />
+              <Label className="text-xs text-slate-400 font-medium">Project Name *</Label>
+              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required className="bg-[#1C1730] border-[#7C3AED]/20 text-white mt-1" />
             </div>
             <div>
-              <Label className="text-xs text-slate-400">Client *</Label>
+              <Label className="text-xs text-slate-400 font-medium">Client *</Label>
               <Select value={form.clientId} onValueChange={(v) => setForm({ ...form, clientId: v })}>
-                <SelectTrigger className="bg-[#0F1117] border-white/10 text-white mt-1">
+                <SelectTrigger className="bg-[#1C1730] border-[#7C3AED]/20 text-white mt-1">
                   <SelectValue placeholder="Select client" />
                 </SelectTrigger>
-                <SelectContent className="bg-[#1C1E26] border-white/10">
+                <SelectContent className="bg-[#1C1730] border-[#7C3AED]/20">
                   {(clients.data ?? []).map((c) => (
                     <SelectItem key={c.id} value={String(c.id)}>{c.company}</SelectItem>
                   ))}
@@ -197,12 +192,12 @@ export default function ProjectsPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs text-slate-400">Priority</Label>
+                <Label className="text-xs text-slate-400 font-medium">Priority</Label>
                 <Select value={form.priority} onValueChange={(v) => setForm({ ...form, priority: v })}>
-                  <SelectTrigger className="bg-[#0F1117] border-white/10 text-white mt-1">
+                  <SelectTrigger className="bg-[#1C1730] border-[#7C3AED]/20 text-white mt-1">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="bg-[#1C1E26] border-white/10">
+                  <SelectContent className="bg-[#1C1730] border-[#7C3AED]/20">
                     {["low", "medium", "high", "critical"].map((p) => (
                       <SelectItem key={p} value={p}>{p}</SelectItem>
                     ))}
@@ -210,21 +205,21 @@ export default function ProjectsPage() {
                 </Select>
               </div>
               <div>
-                <Label className="text-xs text-slate-400">Deadline</Label>
-                <Input type="date" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} className="bg-[#0F1117] border-white/10 text-white mt-1" />
+                <Label className="text-xs text-slate-400 font-medium">Deadline</Label>
+                <Input type="date" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} className="bg-[#1C1730] border-[#7C3AED]/20 text-white mt-1" />
               </div>
             </div>
             <div>
-              <Label className="text-xs text-slate-400">Description</Label>
-              <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="bg-[#0F1117] border-white/10 text-white mt-1 resize-none" rows={2} />
+              <Label className="text-xs text-slate-400 font-medium">Description</Label>
+              <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="bg-[#1C1730] border-[#7C3AED]/20 text-white mt-1 resize-none" rows={2} />
             </div>
             <div>
-              <Label className="text-xs text-slate-400">Annotation Guidelines</Label>
-              <Textarea value={form.guidelines} onChange={(e) => setForm({ ...form, guidelines: e.target.value })} className="bg-[#0F1117] border-white/10 text-white mt-1 resize-none" rows={3} />
+              <Label className="text-xs text-slate-400 font-medium">Annotation Guidelines</Label>
+              <Textarea value={form.guidelines} onChange={(e) => setForm({ ...form, guidelines: e.target.value })} className="bg-[#1C1730] border-[#7C3AED]/20 text-white mt-1 resize-none" rows={3} />
             </div>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setShowCreate(false)} className="text-slate-400">Cancel</Button>
-              <Button type="submit" disabled={createProject.isPending} className="bg-[#06B6D4] hover:bg-[#0891B2] text-[#0F1117] font-semibold">
+              <Button type="submit" disabled={createProject.isPending} className="bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-semibold rounded-xl">
                 {createProject.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Create Project"}
               </Button>
             </DialogFooter>

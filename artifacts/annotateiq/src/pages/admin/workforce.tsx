@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { AppLayout } from "@/components/app-layout";
 import { useListAnnotators, getListAnnotatorsQueryKey } from "@workspace/api-client-react";
-import { Loader2, Users, ChevronRight, Star, TrendingUp, Flame } from "lucide-react";
+import { Loader2, Users, ChevronRight, Flame } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const TIER_COLORS: Record<string, string> = {
@@ -12,10 +12,10 @@ const TIER_COLORS: Record<string, string> = {
 };
 
 function AccuracyBar({ score }: { score: number }) {
-  const color = score >= 95 ? "bg-emerald-500" : score >= 85 ? "bg-[#06B6D4]" : "bg-amber-500";
+  const color = score >= 95 ? "bg-emerald-500" : score >= 85 ? "bg-[#7C3AED]" : "bg-amber-500";
   return (
     <div className="flex items-center gap-2">
-      <div className="flex-1 h-1.5 bg-white/5 rounded-full">
+      <div className="flex-1 h-1.5 bg-[#7C3AED]/10 rounded-full">
         <div className={cn("h-full rounded-full", color)} style={{ width: `${score}%` }} />
       </div>
       <span className="text-xs font-semibold text-white w-10 text-right">{score.toFixed(1)}%</span>
@@ -40,10 +40,10 @@ export default function WorkforcePage() {
               key={t}
               onClick={() => setTierFilter(t)}
               className={cn(
-                "px-3 py-1.5 rounded-lg text-xs font-medium transition-all",
+                "px-3 py-1.5 rounded-xl text-xs font-semibold transition-all",
                 tierFilter === t
-                  ? "bg-[#06B6D4]/20 text-[#06B6D4]"
-                  : "text-slate-500 hover:text-slate-300 hover:bg-white/5"
+                  ? "bg-[#7C3AED]/20 text-[#A78BFA]"
+                  : "text-slate-500 hover:text-slate-300 hover:bg-[#7C3AED]/10"
               )}
             >
               {t.charAt(0).toUpperCase() + t.slice(1)}
@@ -59,8 +59,7 @@ export default function WorkforcePage() {
             <p className="text-sm">No annotators found</p>
           </div>
         ) : (
-          <div className="bg-[#13151C] border border-white/5 rounded-xl divide-y divide-white/5">
-            {/* Header */}
+          <div className="bg-[#120E22] border border-[#7C3AED]/10 rounded-2xl divide-y divide-[#7C3AED]/8">
             <div className="grid grid-cols-12 gap-3 px-5 py-2.5 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
               <div className="col-span-3">Annotator</div>
               <div className="col-span-2">Accuracy</div>
@@ -74,14 +73,14 @@ export default function WorkforcePage() {
 
             {filtered.map((a) => (
               <Link key={a.id} href={`/workforce/${a.id}`}>
-                <div className="grid grid-cols-12 gap-3 items-center px-5 py-3.5 hover:bg-white/5 transition-colors cursor-pointer group">
+                <div className="grid grid-cols-12 gap-3 items-center px-5 py-3.5 hover:bg-[#7C3AED]/5 transition-colors cursor-pointer group">
                   <div className="col-span-3 flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#06B6D4]/30 to-[#8B5CF6]/30 flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#7C3AED]/40 to-[#4C1D95]/40 flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
                       {a.name.charAt(0)}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-white truncate group-hover:text-[#06B6D4] transition-colors">{a.name}</p>
-                      <span className={cn("text-[10px] px-1.5 py-0.5 rounded font-semibold", TIER_COLORS[a.tier])}>
+                      <p className="text-sm font-semibold text-white truncate group-hover:text-[#A78BFA] transition-colors">{a.name}</p>
+                      <span className={cn("text-[10px] px-1.5 py-0.5 rounded-lg font-semibold", TIER_COLORS[a.tier])}>
                         {a.tier}
                       </span>
                     </div>
@@ -111,7 +110,7 @@ export default function WorkforcePage() {
                   </div>
                   <div className="col-span-2 flex items-center justify-end">
                     <div className={cn("w-2 h-2 rounded-full mr-3", a.isActive ? "bg-emerald-400" : "bg-slate-600")} />
-                    <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-slate-400" />
+                    <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-[#A78BFA]" />
                   </div>
                 </div>
               </Link>

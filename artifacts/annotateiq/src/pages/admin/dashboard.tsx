@@ -10,10 +10,10 @@ import { cn } from "@/lib/utils";
 
 function StatCard({ label, value, icon: Icon, color }: { label: string; value: string | number; icon: React.ElementType; color: string }) {
   return (
-    <div className="bg-[#13151C] border border-white/5 rounded-xl p-4">
+    <div className="bg-[#120E22] border border-[#7C3AED]/10 rounded-2xl p-4">
       <div className="flex items-center justify-between mb-3">
         <p className="text-xs text-slate-500 font-medium">{label}</p>
-        <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center", color)}>
+        <div className={cn("w-8 h-8 rounded-xl flex items-center justify-center", color)}>
           <Icon className="w-3.5 h-3.5" />
         </div>
       </div>
@@ -48,14 +48,14 @@ export default function AdminDashboard() {
   const s = summary.data;
 
   const statCards = s ? [
-    { label: "Total Tasks", value: s.totalTasks.toLocaleString(), icon: ListTodo, color: "bg-[#06B6D4]/15 text-[#06B6D4]" },
+    { label: "Total Tasks", value: s.totalTasks.toLocaleString(), icon: ListTodo, color: "bg-[#7C3AED]/20 text-[#A78BFA]" },
     { label: "Tasks Today", value: s.tasksToday, icon: TrendingUp, color: "bg-emerald-500/15 text-emerald-400" },
     { label: "In Review", value: s.tasksInReview, icon: Clock, color: "bg-amber-500/15 text-amber-400" },
-    { label: "Approval Rate", value: `${s.approvalRate}%`, icon: CheckCircle2, color: "bg-violet-500/15 text-violet-400" },
+    { label: "Approval Rate", value: `${s.approvalRate}%`, icon: CheckCircle2, color: "bg-fuchsia-500/15 text-fuchsia-400" },
     { label: "Active Annotators", value: s.activeAnnotators, icon: Users, color: "bg-pink-500/15 text-pink-400" },
     { label: "Active Projects", value: s.activeProjects, icon: FolderOpen, color: "bg-blue-500/15 text-blue-400" },
     { label: "Total Clients", value: s.totalClients, icon: Building2, color: "bg-indigo-500/15 text-indigo-400" },
-    { label: "Exports (30d)", value: s.exportsThisMonth, icon: Download, color: "bg-teal-500/15 text-teal-400" },
+    { label: "Exports (30d)", value: s.exportsThisMonth, icon: Download, color: "bg-violet-500/15 text-violet-400" },
   ] : [];
 
   const slaChartData = (sla.data ?? []).map((p) => ({
@@ -67,7 +67,6 @@ export default function AdminDashboard() {
   return (
     <AppLayout title="Dashboard">
       <div className="p-6 space-y-6">
-        {/* Stat grid */}
         {summary.isLoading ? (
           <div className="flex items-center gap-2 text-slate-500">
             <Loader2 className="w-4 h-4 animate-spin" /> Loading metrics...
@@ -80,7 +79,7 @@ export default function AdminDashboard() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* SLA Chart */}
-          <div className="bg-[#13151C] border border-white/5 rounded-xl p-5">
+          <div className="bg-[#120E22] border border-[#7C3AED]/10 rounded-2xl p-5">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-semibold text-white">Project Progress & SLA</h3>
               {s?.overdueProjects ? (
@@ -97,11 +96,11 @@ export default function AdminDashboard() {
                   <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 10, fill: "#64748b" }} tickFormatter={(v) => `${v}%`} axisLine={false} tickLine={false} />
                   <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} width={120} />
                   <Tooltip
-                    contentStyle={{ background: "#1C1E26", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, fontSize: 12 }}
+                    contentStyle={{ background: "#1C1730", border: "1px solid rgba(124,58,237,0.2)", borderRadius: 10, fontSize: 12 }}
                     labelStyle={{ color: "#fff" }}
                     formatter={(v) => [`${v}%`, "Progress"]}
                   />
-                  <Bar dataKey="progress" radius={[0, 4, 4, 0]}>
+                  <Bar dataKey="progress" radius={[0, 6, 6, 0]}>
                     {slaChartData.map((entry, i) => <Cell key={i} fill={entry.fill} fillOpacity={0.85} />)}
                   </Bar>
                 </BarChart>
@@ -110,14 +109,14 @@ export default function AdminDashboard() {
           </div>
 
           {/* SLA table */}
-          <div className="bg-[#13151C] border border-white/5 rounded-xl p-5">
+          <div className="bg-[#120E22] border border-[#7C3AED]/10 rounded-2xl p-5">
             <h3 className="text-sm font-semibold text-white mb-4">SLA Health Monitor</h3>
             {sla.isLoading ? (
               <div className="flex items-center justify-center h-40"><Loader2 className="w-4 h-4 animate-spin text-slate-500" /></div>
             ) : (
               <div className="space-y-2.5">
                 {(sla.data ?? []).slice(0, 5).map((p) => (
-                  <div key={p.projectId} className="flex items-center gap-3 py-2 border-b border-white/5 last:border-0">
+                  <div key={p.projectId} className="flex items-center gap-3 py-2 border-b border-[#7C3AED]/8 last:border-0">
                     <SlaBadge status={p.status} />
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-medium text-white truncate">{p.projectName}</p>
@@ -137,15 +136,15 @@ export default function AdminDashboard() {
         </div>
 
         {/* Activity feed */}
-        <div className="bg-[#13151C] border border-white/5 rounded-xl p-5">
+        <div className="bg-[#120E22] border border-[#7C3AED]/10 rounded-2xl p-5">
           <h3 className="text-sm font-semibold text-white mb-4">Recent Activity</h3>
           {activity.isLoading ? (
             <div className="flex items-center justify-center h-24"><Loader2 className="w-4 h-4 animate-spin text-slate-500" /></div>
           ) : (
             <div className="space-y-2">
               {(activity.data ?? []).map((ev) => (
-                <div key={ev.id} className="flex items-start gap-3 py-2 border-b border-white/5 last:border-0">
-                  <div className="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <div key={ev.id} className="flex items-start gap-3 py-2 border-b border-[#7C3AED]/8 last:border-0">
+                  <div className="w-6 h-6 rounded-full bg-[#7C3AED]/10 flex items-center justify-center flex-shrink-0 mt-0.5">
                     <ActivityIcon type={ev.type} />
                   </div>
                   <div className="flex-1 min-w-0">

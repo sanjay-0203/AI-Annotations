@@ -34,8 +34,8 @@ export default function ClientProjectDetail() {
 
   const pieData = s ? [
     { name: "Approved", value: s.approved, fill: "#10B981" },
-    { name: "In Review", value: s.inReview, fill: "#06B6D4" },
-    { name: "In Progress", value: s.inProgress + s.assigned + s.submitted, fill: "#8B5CF6" },
+    { name: "In Review", value: s.inReview, fill: "#A78BFA" },
+    { name: "In Progress", value: s.inProgress + s.assigned + s.submitted, fill: "#7C3AED" },
     { name: "Pending", value: s.pending, fill: "#374151" },
     { name: "Rejected", value: s.rejected, fill: "#EF4444" },
   ].filter((d) => d.value > 0) : [];
@@ -50,9 +50,8 @@ export default function ClientProjectDetail() {
       breadcrumb={[{ label: "My Projects", href: "/client" }, { label: p?.name ?? "Project" }]}
     >
       <div className="p-6 space-y-5">
-        {/* Progress hero */}
         {s && (
-          <div className="bg-[#13151C] border border-white/5 rounded-xl p-6">
+          <div className="bg-[#120E22] border border-[#7C3AED]/10 rounded-2xl p-6">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
               <div className="lg:col-span-2">
                 <div className="flex items-center gap-3 mb-4">
@@ -62,8 +61,8 @@ export default function ClientProjectDetail() {
                     <p className="text-xs text-slate-500">{s.approved.toLocaleString()} of {s.totalTasks.toLocaleString()} tasks approved</p>
                   </div>
                 </div>
-                <div className="h-3 bg-white/5 rounded-full overflow-hidden mb-4">
-                  <div className="h-full bg-gradient-to-r from-[#06B6D4] to-[#8B5CF6] rounded-full transition-all" style={{ width: `${s.progressPercent}%` }} />
+                <div className="h-3 bg-[#7C3AED]/10 rounded-full overflow-hidden mb-4">
+                  <div className="h-full bg-gradient-to-r from-[#7C3AED] to-[#A78BFA] rounded-full transition-all" style={{ width: `${s.progressPercent}%` }} />
                 </div>
                 <div className="grid grid-cols-3 gap-4">
                   <div className="flex items-center gap-2">
@@ -95,7 +94,7 @@ export default function ClientProjectDetail() {
                     <Pie data={pieData} cx="50%" cy="50%" innerRadius={40} outerRadius={70} dataKey="value" paddingAngle={2}>
                       {pieData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
                     </Pie>
-                    <Tooltip contentStyle={{ background: "#1C1E26", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, fontSize: 11 }} />
+                    <Tooltip contentStyle={{ background: "#1C1730", border: "1px solid rgba(124,58,237,0.2)", borderRadius: 10, fontSize: 11 }} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
@@ -103,9 +102,8 @@ export default function ClientProjectDetail() {
           </div>
         )}
 
-        {/* Project info */}
         {p && (
-          <div className="bg-[#13151C] border border-white/5 rounded-xl p-5">
+          <div className="bg-[#120E22] border border-[#7C3AED]/10 rounded-2xl p-5">
             <h3 className="text-sm font-semibold text-white mb-3">Project Details</h3>
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div><p className="text-[10px] text-slate-500 mb-0.5">Status</p><p className="text-slate-300 capitalize">{p.status.replace("_", " ")}</p></div>
@@ -113,13 +111,12 @@ export default function ClientProjectDetail() {
               <div><p className="text-[10px] text-slate-500 mb-0.5">Deadline</p><p className="text-slate-300">{p.deadline ? new Date(p.deadline).toLocaleDateString() : "—"}</p></div>
               <div><p className="text-[10px] text-slate-500 mb-0.5">SLA Status</p><p className={cn("capitalize font-medium", { on_track: "text-emerald-400", at_risk: "text-amber-400", overdue: "text-red-400" }[p.slaStatus])}>{p.slaStatus.replace("_", " ")}</p></div>
             </div>
-            {p.description && <p className="text-xs text-slate-400 mt-3 pt-3 border-t border-white/5">{p.description}</p>}
+            {p.description && <p className="text-xs text-slate-400 mt-3 pt-3 border-t border-[#7C3AED]/8">{p.description}</p>}
           </div>
         )}
 
-        {/* Exports */}
-        <div className="bg-[#13151C] border border-white/5 rounded-xl">
-          <div className="px-5 py-4 border-b border-white/5">
+        <div className="bg-[#120E22] border border-[#7C3AED]/10 rounded-2xl">
+          <div className="px-5 py-4 border-b border-[#7C3AED]/8">
             <h3 className="text-sm font-semibold text-white">Available Exports</h3>
           </div>
           {exports.isLoading ? (
@@ -130,17 +127,17 @@ export default function ClientProjectDetail() {
               <p className="text-sm">No exports ready yet</p>
             </div>
           ) : (
-            <div className="divide-y divide-white/5">
+            <div className="divide-y divide-[#7C3AED]/8">
               {(exports.data ?? []).filter((e) => e.status === "ready").map((exp) => (
                 <div key={exp.id} className="flex items-center gap-4 px-5 py-3.5">
                   <div className="flex-1">
-                    <span className={cn("text-[10px] px-2 py-0.5 rounded font-semibold uppercase", FORMAT_COLORS[exp.format])}>
+                    <span className={cn("text-[10px] px-2 py-0.5 rounded-lg font-semibold uppercase", FORMAT_COLORS[exp.format])}>
                       {exp.format.replace("_", " ")}
                     </span>
                     <p className="text-xs text-slate-400 mt-1">{exp.taskCount} tasks · {formatBytes(exp.fileSizeBytes ?? null)} · {new Date(exp.createdAt).toLocaleDateString()}</p>
                   </div>
                   {exp.downloadUrl && (
-                    <a href={exp.downloadUrl} className="flex items-center gap-1.5 text-xs text-[#06B6D4] hover:text-[#0891B2] font-medium transition-colors">
+                    <a href={exp.downloadUrl} className="flex items-center gap-1.5 text-xs text-[#A78BFA] hover:text-[#7C3AED] font-medium transition-colors">
                       <Download className="w-3.5 h-3.5" /> Download
                     </a>
                   )}

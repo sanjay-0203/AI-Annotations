@@ -61,7 +61,7 @@ export default function ExportsPage() {
     <AppLayout title="Exports">
       <div className="p-6">
         <div className="flex justify-end mb-6">
-          <Button onClick={() => setShowCreate(true)} size="sm" className="bg-[#06B6D4] hover:bg-[#0891B2] text-[#0F1117] font-semibold">
+          <Button onClick={() => setShowCreate(true)} size="sm" className="bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-semibold rounded-xl">
             <Plus className="w-3.5 h-3.5 mr-1.5" /> New Export
           </Button>
         </div>
@@ -74,7 +74,7 @@ export default function ExportsPage() {
             <p className="text-sm">No exports yet</p>
           </div>
         ) : (
-          <div className="bg-[#13151C] border border-white/5 rounded-xl divide-y divide-white/5">
+          <div className="bg-[#120E22] border border-[#7C3AED]/10 rounded-2xl divide-y divide-[#7C3AED]/8">
             <div className="grid grid-cols-12 gap-3 px-5 py-2.5 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
               <div className="col-span-3">Project</div>
               <div className="col-span-2">Format</div>
@@ -85,13 +85,13 @@ export default function ExportsPage() {
               <div className="col-span-1" />
             </div>
             {(exports.data ?? []).map((exp) => (
-              <div key={exp.id} className="grid grid-cols-12 gap-3 items-center px-5 py-3.5 hover:bg-white/5 transition-colors">
+              <div key={exp.id} className="grid grid-cols-12 gap-3 items-center px-5 py-3.5 hover:bg-[#7C3AED]/5 transition-colors">
                 <div className="col-span-3">
                   <p className="text-sm font-medium text-white">{exp.projectName}</p>
                   <p className="text-[10px] text-slate-500">by {exp.createdByName}</p>
                 </div>
                 <div className="col-span-2">
-                  <span className={cn("text-[10px] px-2 py-0.5 rounded font-semibold uppercase", FORMAT_COLORS[exp.format])}>
+                  <span className={cn("text-[10px] px-2 py-0.5 rounded-lg font-semibold uppercase", FORMAT_COLORS[exp.format])}>
                     {exp.format.replace("_", " ")}
                   </span>
                 </div>
@@ -111,7 +111,7 @@ export default function ExportsPage() {
                 </div>
                 <div className="col-span-1 flex justify-end">
                   {exp.status === "ready" && exp.downloadUrl && (
-                    <a href={exp.downloadUrl} className="text-[#06B6D4] hover:text-[#0891B2] transition-colors">
+                    <a href={exp.downloadUrl} className="text-[#A78BFA] hover:text-[#7C3AED] transition-colors">
                       <Download className="w-4 h-4" />
                     </a>
                   )}
@@ -123,23 +123,23 @@ export default function ExportsPage() {
       </div>
 
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
-        <DialogContent className="bg-[#13151C] border-white/10 text-white">
+        <DialogContent className="bg-[#120E22] border-[#7C3AED]/20 text-white">
           <DialogHeader><DialogTitle>New Export</DialogTitle></DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4 mt-2">
             <div>
-              <Label className="text-xs text-slate-400">Project *</Label>
+              <Label className="text-xs text-slate-400 font-medium">Project *</Label>
               <Select value={form.projectId} onValueChange={(v) => setForm({ ...form, projectId: v })}>
-                <SelectTrigger className="bg-[#0F1117] border-white/10 text-white mt-1"><SelectValue placeholder="Select project" /></SelectTrigger>
-                <SelectContent className="bg-[#1C1E26] border-white/10">
+                <SelectTrigger className="bg-[#1C1730] border-[#7C3AED]/20 text-white mt-1"><SelectValue placeholder="Select project" /></SelectTrigger>
+                <SelectContent className="bg-[#1C1730] border-[#7C3AED]/20">
                   {(projects.data ?? []).map((p) => <SelectItem key={p.id} value={String(p.id)}>{p.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label className="text-xs text-slate-400">Format *</Label>
+              <Label className="text-xs text-slate-400 font-medium">Format *</Label>
               <Select value={form.format} onValueChange={(v) => setForm({ ...form, format: v })}>
-                <SelectTrigger className="bg-[#0F1117] border-white/10 text-white mt-1"><SelectValue /></SelectTrigger>
-                <SelectContent className="bg-[#1C1E26] border-white/10">
+                <SelectTrigger className="bg-[#1C1730] border-[#7C3AED]/20 text-white mt-1"><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-[#1C1730] border-[#7C3AED]/20">
                   {[["coco_json", "COCO JSON"], ["yolo_txt", "YOLO TXT"], ["pascal_voc", "Pascal VOC"], ["csv", "CSV"]].map(([v, l]) => (
                     <SelectItem key={v} value={v}>{l}</SelectItem>
                   ))}
@@ -148,7 +148,7 @@ export default function ExportsPage() {
             </div>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setShowCreate(false)} className="text-slate-400">Cancel</Button>
-              <Button type="submit" disabled={!form.projectId || createExport.isPending} className="bg-[#06B6D4] hover:bg-[#0891B2] text-[#0F1117] font-semibold">
+              <Button type="submit" disabled={!form.projectId || createExport.isPending} className="bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-semibold rounded-xl">
                 {createExport.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Export"}
               </Button>
             </DialogFooter>
