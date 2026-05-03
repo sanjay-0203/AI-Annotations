@@ -1,0 +1,80 @@
+1. Make the Canvas "Instant" (User Performance)
+The #1 complaint about existing tools (Labelbox, CVAT) is lag when loading high-res images or many objects. If your canvas lags, annotators hate it.
+
+Use WebGL, Not DOM: Do not render bounding boxes as HTML <div> elements. Use WebGL (via libraries like Pixi.js or Konva.js). This allows you to render 10,000 points without frame drops.
+Tile-Based Rendering for Gigapixels: For medical imaging or satellite data (huge images), implement Deep Zoom (OpenSeadragon style). Load only the visible portion of the image at the required resolution.
+Optimistic UI: When an annotator saves a box, update the UI immediately before the server responds. If the API fails, revert silently. This makes the app feel "instant" even on slow connections.
+Asset Delivery: Never serve images through your backend API. Use Presigned URLs (AWS S3 / Cloudflare R2) so images stream directly from storage to the browser via CDN. Your server should never touch the image binary.
+2. AI That Actually Saves Time (The "Fast" Workflow)
+Don't just add "AI" as a buzzword. Add AI that removes clicks.
+
+Segment Anything Model (SAM) Integration: Integrate Meta's SAM (or SAM 2).
+Feature: Annotator clicks once inside an object, and the polygon is drawn automatically.
+Differentiation: Most tools charge extra for this. Make it core to your basic plan.
+Magic Interpolation for Video:
+Feature: Annotator labels Frame 1 and Frame 10. The AI automatically tracks the object across Frames 2–9.
+Tech: Use XMem or SAM 2 Video models. This reduces video labeling time by 90%.
+Smart Snap (Magnetic Boxes):
+Feature: When drawing a box near an object edge, the box "snaps" to the object boundary automatically using edge detection.
+Auto-Tagging: Run a lightweight CLIP model on upload. Pre-tag images with "Day/Night", "Rainy", "Indoor". Annotators don't have to select these attributes manually.
+3. Development Velocity (Build Fast)
+You need to ship V1 quickly to get feedback. Don't reinvent the wheel.
+
+Frontend: Next.js 14+ (App Router). It handles routing, API routes, and SSR out of the box. Use Tailwind CSS for rapid UI styling.
+Backend: Python (FastAPI). Python is non-negotiable because you will need to integrate ML libraries (PyTorch, OpenCV) later. FastAPI is async and extremely fast.
+Database: PostgreSQL with Supabase or Neon.
+Why: You get Auth, Realtime subscriptions (for live progress bars), and DB in one. Don't build auth from scratch.
+Task Queue: Redis + Celery or BullMQ. Annotation exports and AI processing must happen asynchronously. Never make the user wait for an export to generate.
+Storage: Cloudflare R2 instead of AWS S3.
+Why: No egress fees. When clients download datasets, AWS charges you heavily. R2 is significantly cheaper for high-bandwidth SaaS.
+4. Features That Make You "Different" (Competitive Edge)
+These are features competitors either don't have or hide behind enterprise paywalls.
+
+Offline-First Mode (PWA):
+Problem: Annotators in emerging markets (where labor is cheaper) often have spotty internet.
+Solution: Make AnnotateIQ a Progressive Web App. Allow annotators to download a batch of 50 images, work offline, and auto-sync when connection restores. This is a massive differentiator.
+White-Label "One-Click":
+Problem: BPOs want to hide your brand.
+Solution: Allow Admins to upload a logo and set a primary color hex code that instantly themes the entire platform (login screen, dashboard, canvas). Support custom domains (CNAME) easily.
+Command Palette (Cmd+K):
+Feature: Let power users navigate the entire app via keyboard. Cmd+K → "Go to Review Queue", "Switch Tool", "Export".
+Why: It makes the app feel like a pro tool (like VS Code or Linear), not a generic web form.
+Dispute Resolution Chat:
+Feature: Instead of just "Reject", allow a threaded chat attached to a specific annotation ID.
+Why: Reduces back-and-forth emails. Creates a training log for AI later.
+5. Workforce Management "Secret Sauce"
+Your vision emphasizes operations. Here is how to make that layer superior.
+
+Skill-Based Routing:
+Don't just assign randomly. Track accuracy per label class.
+Logic: If Annotator A has 99% accuracy on "Pedestrians" but 80% on "Cars", the auto-assigner prioritizes "Pedestrian" tasks for them.
+Gamification (Optional but Powerful):
+Show a "Streak" counter for days worked.
+Show "Efficiency Score" (tasks per hour) compared to team average.
+Caution: Keep it private or opt-in to avoid stress, but high-performers love seeing their stats.
+Dynamic SLA Alerts:
+Calculate "Burn Rate" daily. If Remaining Tasks / Daily Velocity > Days Left, trigger a Red Alert to the Admin 3 days before the deadline, not on the deadline day.
+6. Security & Trust (Enterprise Ready)
+To win big clients, you need to look secure from Day 1.
+
+Watermarking: Automatically overlay the client's logo or the annotator's ID on images during the annotation phase. Prevents data leaks if an annotator takes a screenshot.
+Audit Logs: Log every single click that changes data (Who created box ID #123? Who moved it? When?). Store this in an immutable log table.
+Data Residency Toggle: Allow clients to choose where their data is stored (US-East, EU-West) during project creation. This solves GDPR headaches instantly.
+7. The "Killer" Integration Strategy
+Don't build everything. Connect to where the data lives.
+
+Roboflow / Hugging Face Import: Allow users to paste a Roboflow dataset URL and import tasks instantly.
+Webhook-First Architecture: Build your system so that every status change (Task Completed, Project Finished) fires a webhook. This allows clients to build their own pipelines around you.
+CLI Tool: Build a simple Command Line Interface for developers.
+annotateiq upload ./images --project=xyz
+annotateiq download --format=yolo
+Why: ML Engineers love CLI tools. It makes you "developer-friendly."
+Summary Checklist for V1 Development
+Feature	Priority	Tech Tip
+Canvas Engine	Critical	Use Konva.js or Pixi.js. Do not use SVG for thousands of objects.
+Auth	High	Use Clerk or Supabase Auth. Don't build your own.
+Storage	High	Use Cloudflare R2 (Save on egress fees).
+AI Pre-label	Medium	Wrap YOLOv8 or SAM via an API endpoint.
+Offline Mode	High	Use TanStack Query with persistence for offline caching.
+Video	Low (V2)	Start with Images only. Video adds massive complexity.
+White-Label	Medium	Use CSS Variables for theming (--primary-color).
