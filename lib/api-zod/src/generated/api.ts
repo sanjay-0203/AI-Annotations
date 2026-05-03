@@ -941,3 +941,37 @@ export const GetSlaStatusResponseItem = zod.object({
   daysRemaining: zod.number().nullish(),
 });
 export const GetSlaStatusResponse = zod.array(GetSlaStatusResponseItem);
+
+/**
+ * @summary Request a presigned upload URL
+ */
+export const RequestUploadUrlBody = zod.object({
+  name: zod.string(),
+  size: zod.number(),
+  contentType: zod.string(),
+});
+
+export const RequestUploadUrlResponse = zod.object({
+  uploadURL: zod.string(),
+  objectPath: zod.string(),
+  metadata: zod.object({
+    name: zod.string(),
+    size: zod.number(),
+    contentType: zod.string(),
+  }),
+});
+
+/**
+ * @summary Serve a stored object
+ */
+export const GetStorageObjectParams = zod.object({
+  objectPath: zod.coerce.string(),
+});
+
+/**
+ * @summary Bulk-create tasks from image URLs
+ */
+export const CreateTasksBatchBody = zod.object({
+  projectId: zod.number(),
+  imageUrls: zod.array(zod.string()),
+});

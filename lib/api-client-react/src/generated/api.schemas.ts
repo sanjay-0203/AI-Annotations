@@ -577,6 +577,29 @@ export interface SlaStatus {
   daysRemaining?: number | null;
 }
 
+export interface RequestUploadUrlBody {
+  name: string;
+  size: number;
+  contentType: string;
+}
+
+export type RequestUploadUrlResponseMetadata = {
+  name: string;
+  size: number;
+  contentType: string;
+};
+
+export interface RequestUploadUrlResponse {
+  uploadURL: string;
+  objectPath: string;
+  metadata: RequestUploadUrlResponseMetadata;
+}
+
+export interface CreateTasksBatchBody {
+  projectId: number;
+  imageUrls: string[];
+}
+
 export type ListUsersParams = {
   role?: ListUsersRole;
   search?: string;
@@ -637,4 +660,8 @@ export type ListExportsParams = {
 
 export type GetActivityFeedParams = {
   limit?: number;
+};
+
+export type CreateTasksBatch201 = {
+  created: number;
 };

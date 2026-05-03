@@ -45,6 +45,17 @@ router.post("/tasks", async (req, res) => {
   return res.status(201).json(enriched);
 });
 
+// POST /api/tasks/batch
+router.post("/tasks/batch", async (req, res) => {
+  const { projectId, imageUrls } = req.body as { projectId: number; imageUrls: string[] };
+  if (!projectId || !Array.isArray(imageUrls) || imageUrls.length === 0) {
+    return res.status(400).json({ error: "projectId and imageUrls[] are required" });
+  }
+  const rows = imageUrls.map((imageUrl: string) => ({ projectId, imageUrl, status: "pending" as const }));
+  await db.insert(tasksTable).values(rows);
+  return res.status(201).json({ created: rows.length });
+});
+
 // GET /api/tasks/:id
 router.get("/tasks/:id", async (req, res) => {
   const id = parseInt(req.params.id);

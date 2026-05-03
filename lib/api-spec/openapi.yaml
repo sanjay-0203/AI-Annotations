@@ -28,6 +28,8 @@ tags:
     description: Export operations
   - name: dashboard
     description: Dashboard summary endpoints
+  - name: storage
+    description: Object storage upload and serving
 
 paths:
   /healthz:
@@ -775,6 +777,65 @@ paths:
                 items:
                   $ref: "#/components/schemas/SlaStatus"
 
+  # STORAGE
+  /storage/uploads/request-url:
+    post:
+      operationId: requestUploadUrl
+      tags: [storage]
+      summary: Request a presigned upload URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestUploadUrlBody"
+      responses:
+        "200":
+          description: Presigned upload URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestUploadUrlResponse"
+
+  /storage/objects/{objectPath}:
+    get:
+      operationId: getStorageObject
+      tags: [storage]
+      summary: Serve a stored object
+      parameters:
+        - in: path
+          name: objectPath
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Object file
+
+  # TASKS BATCH
+  /tasks/batch:
+    post:
+      operationId: createTasksBatch
+      tags: [tasks]
+      summary: Bulk-create tasks from image URLs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTasksBatchBody"
+      responses:
+        "201":
+          description: Created tasks
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  created:
+                    type: integer
+                required: [created]
+
 components:
   schemas:
     HealthStatus:
@@ -1395,3 +1456,44 @@ components:
           type: integer
           nullable: true
       required: [projectId, projectName, clientName, progressPercent, status]
+
+    RequestUploadUrlBody:
+      type: object
+      properties:
+        name:
+          type: string
+        size:
+          type: number
+        contentType:
+          type: string
+      required: [name, size, contentType]
+
+    RequestUploadUrlResponse:
+      type: object
+      properties:
+        uploadURL:
+          type: string
+        objectPath:
+          type: string
+        metadata:
+          type: object
+          properties:
+            name:
+              type: string
+            size:
+              type: number
+            contentType:
+              type: string
+          required: [name, size, contentType]
+      required: [uploadURL, objectPath, metadata]
+
+    CreateTasksBatchBody:
+      type: object
+      properties:
+        projectId:
+          type: integer
+        imageUrls:
+          type: array
+          items:
+            type: string
+      required: [projectId, imageUrls]

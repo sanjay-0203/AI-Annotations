@@ -9,6 +9,7 @@ import annotationsRouter from "./annotations";
 import workforceRouter from "./workforce";
 import exportsRouter from "./exports";
 import dashboardRouter from "./dashboard";
+import storageRouter from "./storage";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use(annotationsRouter);
 router.use(workforceRouter);
 router.use(exportsRouter);
 router.use(dashboardRouter);
+router.use(storageRouter);
 
 export default router;
